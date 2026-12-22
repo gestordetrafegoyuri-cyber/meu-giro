@@ -73,7 +73,7 @@ input:not([type=checkbox]),select{display:block;width:100%;height:46px;font-size
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px}.cal span{color:var(--mut)}.cal button{height:44px;padding:0;border-radius:9px;font-weight:600;font-size:14px;background:var(--track)}.cal .on{outline:2px solid var(--c4);outline-offset:1px}
 .dn li{padding:0}.dn li button{display:flex;width:100%;gap:8px;align-items:center;padding:0;min-height:34px;text-align:left}.dn circle{transition:stroke-width .3s;cursor:pointer}.dn .on{stroke-width:34}
 button{transition:transform .12s}button:active{transform:scale(.95)}
-@keyframes entra{from{opacity:0;transform:translateY(46px) scale(.97)}}@keyframes lado{from{opacity:0;transform:translateX(var(--dx,0))}}@keyframes brilha{to{background-position:-200% 0}}@keyframes anda{to{stroke-dashoffset:-24}}@keyframes pula{50%{transform:translateY(-2px)}}@keyframes folha{from{transform:translateY(100%)}}@keyframes barra{from{transform:scaleY(0)}}@keyframes anel{from{stroke-dashoffset:1}}@keyframes alt{from{transform:scaleY(0)}}@keyframes larg{from{transform:scaleX(0)}}@keyframes gira{from{stroke-dasharray:0 400}}@keyframes risca{from{stroke-dashoffset:1}}@keyframes ap{from{opacity:0}}@keyframes pop{from{transform:scale(.3)}}
+@keyframes entra{from{opacity:0;transform:translateY(46px) scale(.97)}}@keyframes lado{from{opacity:0;transform:translateX(var(--dx,0))}}@keyframes brilha{to{background-position:-200% 0}}@keyframes anda{to{stroke-dashoffset:-24}}@keyframes pula{50%{transform:translateY(-2px)}}@keyframes folha{from{transform:translateY(100%)}}@keyframes barra{from{transform:scaleY(0)}}@keyframes anel{from{stroke-dasharray:0 1}}@keyframes alt{from{transform:scaleY(0)}}@keyframes larg{from{transform:scaleX(0)}}@keyframes gira{from{stroke-dasharray:0 400}}@keyframes risca{from{stroke-dashoffset:1}}@keyframes ap{from{opacity:0}}@keyframes pop{from{transform:scale(.3)}}
 @media(prefers-reduced-motion:no-preference){
 .a>*{animation:entra 0.77s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--o,0)*126ms)}
 .a .cols i,.a .wk i{transform-origin:bottom;animation:alt 0.98s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--n,0)*31ms)}
@@ -81,6 +81,7 @@ button{transition:transform .12s}button:active{transform:scale(.95)}
 .a .dn circle,.a .rg .pg{animation:gira 1.26s ease-out both}
 .a .cal button{animation:pop 0.49s both;animation-delay:calc(var(--n,0)*20ms)}
 .a #pl{animation:risca 1.82s ease-out both}.a #pg,.a #cp{animation:ap 0.98s 1.12s both}
+.a>.b{animation:none;transition:transform .7s cubic-bezier(.2,.8,.2,1)}.a>.b:not(.v){transform:translateY(40px)}
 .a>*:not(.v),.a>*:not(.v) *{animation-play-state:paused!important}
 nav #add{transition:background .2s,transform .12s}nav [aria-current=page] svg{animation:pop 0.42s}}
 
@@ -102,7 +103,7 @@ ol{padding-left:20px;margin:12px 0;font-size:15px}ol li{margin-bottom:8px}.sx{bo
 dialog{margin:auto auto 0;width:min(520px,100vw);max-width:100vw;border-radius:24px 24px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}dialog::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 14px}
 @media(min-width:700px){dialog{margin:auto;border-radius:24px}}
 @media(prefers-reduced-motion:no-preference){
-#ab .p{animation:anel 1.4s cubic-bezier(.3,0,.2,1) both}#ab rect{transform-box:fill-box;transform-origin:bottom;animation:barra 0.7s 0.35s cubic-bezier(.2,.9,.3,1.3) both}#ab rect:nth-of-type(2){animation-delay:0.52s}#ab rect:nth-of-type(3){animation-delay:0.69s}#ab b{animation:entra 0.7s 0.77s both}
+#ab .p{animation:anel 1.4s cubic-bezier(.3,0,.2,1) var(--ja,0s) both}#ab rect{transform-box:fill-box;transform-origin:bottom;animation:barra 0.7s calc(.35s + var(--ja,0s)) cubic-bezier(.2,.9,.3,1.3) both}#ab rect:nth-of-type(2){animation-delay:calc(.52s + var(--ja,0s))}#ab rect:nth-of-type(3){animation-delay:calc(.69s + var(--ja,0s))}#ab b{animation:entra 0.7s calc(.77s + var(--ja,0s)) both}
 .sk{animation:brilha 1.2s linear infinite}#hero.l>div{animation:lado 0.56s cubic-bezier(.2,.8,.2,1) both}#hero.l>div:nth-child(2){animation-delay:0.07s}#hero.l>div:nth-child(3){animation-delay:0.14s}
 .vz .r{animation:anda .7s linear infinite}.vz .k{animation:pula .5s ease-in-out infinite}
 dialog[open]{animation:folha 0.53s cubic-bezier(.2,.9,.2,1)}dialog[open]::backdrop{animation:ap 0.42s}#ent>*{animation:entra 0.7s both}}

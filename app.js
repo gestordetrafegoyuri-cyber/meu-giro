@@ -41,12 +41,12 @@ async function carregar(){
 function erro(){if(!D){$('#g').innerHTML='';hero(['Entrou','–'],['Saldo do mês','–'],['Saiu','–'])}const a=$('#aviso');a.hidden=false;a.textContent=navigator.onLine===false?'Sem internet. '+(D?'Os números são da última atualização.':'Conecte e tente de novo.'):'Não consegui carregar agora. '+(D?'Os números são da última atualização.':'Tente de novo em instantes.');const b=document.createElement('button');b.className='btn p';b.textContent='Tentar de novo';b.onclick=carregar;a.append(document.createElement('br'),b)}
 
 const esqueleto=()=>{$('#g').classList.remove('a');$('#g').innerHTML=[92,92,230,230,190].map((x,i)=>`<div class="sk ${i===2?'wide':''}" style="height:${x}px"></div>`).join('');hero(['Entrou','···'],['Saldo do mês','···'],['Saiu','···'])};
-const t0=performance.now();let foi=false;
+const t0=performance.now()-(window.ABERTURA||0);let foi=false;
 function abriu(){if(foi)return;foi=true;setTimeout(()=>{const a=$('#ab');a.classList.add('f');setTimeout(()=>a.remove(),650);if(D){visto='';render()}},calmo.matches?0:Math.max(0,1850-(performance.now()-t0)))}
 setTimeout(abriu,4500);
 // Quando sai versão nova, o app troca sozinho, sem esperar o cache do iPhone.
-const VERSAO='5';let vendo=false;
-async function novidade(){if(vendo||document.hidden)return;vendo=true;try{const r=await fetch('versao.txt?x='+Date.now(),{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&/^\d+$/.test(v)&&+v>+VERSAO&&new URLSearchParams(location.search).get('v')!==v&&!dl.open)location.replace('./?v='+v)}catch(e){}vendo=false}
+const VERSAO='6';let vendo=false;
+async function novidade(){if(vendo||document.hidden)return;vendo=true;try{const r=await fetch('versao.txt?x='+Date.now(),{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&/^\d+$/.test(v)&&+v>+VERSAO&&new URLSearchParams(location.search).get('v')!==v&&!dl.open&&!aberta){try{if(!foi||$('#ab'))sessionStorage.setItem('abertura',Math.round(performance.now()-t0))}catch(e){}location.replace('./?v='+v)}}catch(e){}vendo=false}
 setTimeout(novidade,300);document.addEventListener('visibilitychange',novidade);
 const VAZIO='<div class="vz"><svg viewBox="0 0 150 84" aria-hidden="true"><path class="r" d="M4 72H146" stroke="var(--mut)" stroke-width="3" stroke-dasharray="14 10" stroke-linecap="round"/><g class="k"><path d="M34 60V46q0-5 6-6l10-2 9-13q3-4 8-4h22q5 0 8 4l9 13 8 2q6 1 6 7v13z" fill="var(--ac)"/><path d="M58 37l6-9q1-2 4-2h8v11zM81 37V26h7q3 0 5 2l6 9z" fill="var(--bg)"/><circle cx="54" cy="61" r="9" fill="var(--ink)"/><circle cx="54" cy="61" r="4" fill="var(--card)"/><circle cx="101" cy="61" r="9" fill="var(--ink)"/><circle cx="101" cy="61" r="4" fill="var(--card)"/></g></svg></div>';
 const hero=(...x)=>$('#hero').innerHTML=x.map(([l,v,k])=>`<div><b class="${k||''}">${v}</b><span>${l}</span></div>`).join('');
@@ -118,7 +118,7 @@ function render(){
    :card('Esperando a primeira compra',VAZIO+'<p>Quando o iPhone receber um aviso de compra do Nubank, ela aparece aqui sozinha.</p><button class="lk" data-a="nub">Conectar o Nubank</button>',{w:1});
  }
  const g=$('#g'),k=tab+im,novo=k!==visto;visto=k;g.classList.remove('a');g.innerHTML=h;if(tab==='completo')linha();if(tab==='pessoal')lp();
- if(novo){g.classList.add('a');io.disconnect();[...g.children].forEach((x,i)=>{x.style.setProperty('--o',i<5?i:0);io.observe(x)});const e=$('#hero');e.classList.remove('l');void e.offsetWidth;e.classList.add('l');conta([...document.querySelectorAll('#hero b,.tl [data-n],.st b')])}
+ if(novo){g.classList.add('a');io.disconnect();[...g.children].forEach((x,i)=>{x.style.setProperty('--o',i<5?i:0);if(x.offsetTop+g.offsetTop>innerHeight-60)x.classList.add('b');io.observe(x)});const e=$('#hero');e.classList.remove('l');void e.offsetWidth;e.classList.add('l');conta([...document.querySelectorAll('#hero b,.tl [data-n],.st b')])}
 }
 let visto='',lw=0,cq=0;const io=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add('v');io.unobserve(x.target)}}),{rootMargin:'0px 0px -30px 0px'});
 function conta(bs){cancelAnimationFrame(cq);if(calmo.matches)return;const a=bs.map(b=>[b,b.textContent]).filter(x=>/^-?R\$ /.test(x[1])).map(([b,f])=>[b,f,num(f)]),t0=performance.now();
@@ -166,7 +166,7 @@ function telaCat(c){const NU=D.n.filter(x=>x.s==='OK'),L=(t,n)=>D.L.filter(x=>x.
 function telaDia(d){const u=D.u[d-1],a=[...D.L.filter(x=>x.d===d).map(x=>({n:x.descricao||TP[x.tipo][0],k:TP[x.tipo][0],v:x.valor,id:x.id,q:x.tipo==='cor'})),...D.n.filter(x=>x.d===d&&x.s==='OK').map(x=>({n:x.loja,k:'Nubank · '+x.c,v:x.v,nu:x.l}))],p=D.p[d-1].v;
  tela(u.n,tres([['Faturou',R(u.b)],['Gastou no Uber',R(u.g+u.a)],['Sobrou',R(u.b-u.g-u.a)]])+(u.b?cx('Meta do dia',`<div class="rg">${anel(u.b,D.meta)}<div><b>${u.b>=D.meta?'Meta batida!':'Faltaram '+R(D.meta-u.b)}</b><span class="mut">${u.c?`${u.c} corridas, ${R(u.b/u.c)} cada`:'Meta de '+R(D.meta)}</span></div></div>`,1):'')+cx('Tudo desse dia',linhas(a)+(p?`<p class="mut">Gastos pessoais do dia: ${R(p)}.</p>`:''),2))}
 $('#vt').onclick=sai;som.onclick=sai;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dl.open)sai()});
-const sb2=$('#sobe');addEventListener('scroll',()=>{const v=scrollY>600;if(sb2.hidden===v){sb2.hidden=!v;if(v&&!calmo.matches)sb2.animate({transform:['scale(0)','none']},250)}},{passive:true});sb2.onclick=()=>scrollTo({top:0,behavior:calmo.matches?'auto':'smooth'});
+const sb2=$('#sobe');let yA=0;addEventListener('scroll',()=>{const y=scrollY;if(Math.abs(y-yA)<8)return;const v=y>600&&y<yA;yA=y;if(sb2.hidden===v){sb2.hidden=!v;if(v&&!calmo.matches)sb2.animate({transform:['scale(0)','none']},250)}},{passive:true});sb2.onclick=()=>scrollTo({top:0,behavior:calmo.matches?'auto':'smooth'});
 function edNu(l){const x=D.n.find(x=>x.l===l);if(!x)return;
  abre(`<h2>${esc(x.loja)}</h2><p class="mut">${R(x.v)} em ${p2(x.d)}/${p2(D.M.mes)}</p><label>Categoria<select id="ca">${NCAT.map(c=>`<option ${c===x.c?'selected':''}>${c}</option>`).join('')}</select></label><label class="ck"><input type="checkbox" id="ct" ${x.s==='OK'?'checked':''}>Contar este gasto</label><label class="ck"><input type="checkbox" id="rg">Usar sempre esta categoria nesta loja</label>${btns('Salvar')}`);
  $('#sv').onclick=()=>salvar(async()=>{const c=$('#ca').value;if($('#rg').checked&&c!=='Conferir')ok(await sb.from('regras').upsert({palavra:sa(x.loja),categoria:c}));ok(await sb.from('compras').update({categoria:c,situacao:$('#ct').checked?'OK':'Ignorado'}).eq('id',l));dl.close();await carregar();avis('Compra atualizada.')})}
