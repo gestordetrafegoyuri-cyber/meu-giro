@@ -28,6 +28,7 @@ async function carregar(){
   const n=new Date(M.ano,M.mes,0).getDate();
   const [l,c,a]=(await Promise.all([sb.from('lancamentos').select('*').gte('dia',iso(M,1)).lte('dia',iso(M,n)).order('criado_em'),sb.from('compras').select('*').gte('quando',new Date(M.ano,M.mes-1,1).toISOString()).lt('quando',new Date(M.ano,M.mes,1).toISOString()).order('quando'),sb.from('ajustes').select('*').single()])).map(ok);
   if(M!==meses[im])return;
+  const nova=JSON.stringify([uid,demo,iso(M,1),new Date().toDateString(),l,c,a]),igual=D&&nova===sig;sig=nova;
   const L=l.map(x=>({...x,valor:+x.valor,d:+x.dia.slice(8)})),N=c.map(x=>{const q=new Date(x.quando);return{l:x.id,loja:x.loja,v:+x.valor,c:x.categoria,s:x.situacao,d:q.getDate(),h:p2(q.getHours())+':'+p2(q.getMinutes())}});
   const nu=a.somar_nubank?N.filter(x=>x.s==='OK'):[],ds=Array.from({length:n},(_,i)=>i+1),nome=d=>`${p2(d)}/${p2(M.mes)} (${SEM[new Date(M.ano,M.mes-1,d).getDay()]}.)`;
   const de=(d,t)=>L.filter(x=>x.d===d&&x.tipo===t),S=(d,t)=>sum(de(d,t),x=>x.valor);
@@ -35,19 +36,17 @@ async function carregar(){
    u:ds.map(d=>{const g=nu.filter(x=>x.d===d&&x.c==='Gasolina');return{d,n:nome(d),b:S(d,'fat'),g:S(d,'gas')+sum(g,x=>x.v),a:S(d,'rua'),c:S(d,'cor'),t:[...de(d,'gas').map(x=>(x.descricao||'Gasolina')+' '+R(x.valor)),...g.map(x=>x.loja+' '+R(x.v)+' (Nubank)'),...de(d,'rua').map(x=>(x.descricao||'Comida na rua')+' '+R(x.valor))].join('; ')}}),
    p:ds.map(d=>{const it=[...de(d,'pes').map(x=>({n:x.descricao||'Gasto',v:x.valor,c:catDe(x.descricao),id:x.id})),...nu.filter(x=>x.d===d&&x.c!=='Gasolina').map(x=>({n:x.loja,v:x.v,c:PARA[x.c]||x.c,nu:x.l}))];return{d,n:nome(d),it,v:sum(it,x=>x.v)}}),
    g:ds.map(d=>({d,v:S(d,'gan')}))};
-  $('#aviso').hidden=true;const h=new Date();$('#up').textContent=`Atualizado às ${p2(h.getHours())}:${p2(h.getMinutes())}.`;render();
+  $('#aviso').hidden=true;const h=new Date();$('#up').textContent=`Atualizado às ${p2(h.getHours())}:${p2(h.getMinutes())}.`;if(!igual)render();
  }catch(e){erro(e)}finally{ocup=false;$('#atu').disabled=false;if(meses[im]!==M)carregar();else abriu()}
 }
 function erro(){if(!D){$('#g').innerHTML='';hero(['Entrou','–'],['Saldo do mês','–'],['Saiu','–'])}const a=$('#aviso');a.hidden=false;a.textContent=navigator.onLine===false?'Sem internet. '+(D?'Os números são da última atualização.':'Conecte e tente de novo.'):'Não consegui carregar agora. '+(D?'Os números são da última atualização.':'Tente de novo em instantes.');const b=document.createElement('button');b.className='btn p';b.textContent='Tentar de novo';b.onclick=carregar;a.append(document.createElement('br'),b)}
 
 const esqueleto=()=>{$('#g').classList.remove('a');$('#g').innerHTML=[92,92,230,230,190].map((x,i)=>`<div class="sk ${i===2?'wide':''}" style="height:${x}px"></div>`).join('');hero(['Entrou','···'],['Saldo do mês','···'],['Saiu','···'])};
-const t0=performance.now()-(window.ABERTURA||0);let foi=false;
-function abriu(){if(foi)return;foi=true;setTimeout(()=>{const a=$('#ab');a.classList.add('f');setTimeout(()=>a.remove(),650);if(D){visto='';render()}},calmo.matches?0:Math.max(0,1850-(performance.now()-t0)))}
+const t0=performance.now();let foi=false,chega=false,sig='';
+function abriu(){if(foi)return;foi=true;setTimeout(()=>{const a=$('#ab');document.documentElement.style.background='';if(D){visto='';chega=true;render();chega=false}requestAnimationFrame(()=>requestAnimationFrame(()=>{a.classList.add('f');setTimeout(()=>a.remove(),700)}))},calmo.matches?0:Math.max(0,1850-(performance.now()-t0)))}
 setTimeout(abriu,4500);
-// Quando sai versão nova, o app troca sozinho, sem esperar o cache do iPhone.
-const VERSAO='6';let vendo=false;
-async function novidade(){if(vendo||document.hidden)return;vendo=true;try{const r=await fetch('versao.txt?x='+Date.now(),{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&/^\d+$/.test(v)&&+v>+VERSAO&&new URLSearchParams(location.search).get('v')!==v&&!dl.open&&!aberta){try{if(!foi||$('#ab'))sessionStorage.setItem('abertura',Math.round(performance.now()-t0))}catch(e){}location.replace('./?v='+v)}}catch(e){}vendo=false}
-setTimeout(novidade,300);document.addEventListener('visibilitychange',novidade);
+// O sw.js guarda o app no aparelho e baixa a versão nova em silêncio; ela entra na próxima abertura.
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(document.hidden)r.update().catch(()=>{})})).catch(()=>{});
 const VAZIO='<div class="vz"><svg viewBox="0 0 150 84" aria-hidden="true"><path class="r" d="M4 72H146" stroke="var(--mut)" stroke-width="3" stroke-dasharray="14 10" stroke-linecap="round"/><g class="k"><path d="M34 60V46q0-5 6-6l10-2 9-13q3-4 8-4h22q5 0 8 4l9 13 8 2q6 1 6 7v13z" fill="var(--ac)"/><path d="M58 37l6-9q1-2 4-2h8v11zM81 37V26h7q3 0 5 2l6 9z" fill="var(--bg)"/><circle cx="54" cy="61" r="9" fill="var(--ink)"/><circle cx="54" cy="61" r="4" fill="var(--card)"/><circle cx="101" cy="61" r="9" fill="var(--ink)"/><circle cx="101" cy="61" r="4" fill="var(--card)"/></g></svg></div>';
 const hero=(...x)=>$('#hero').innerHTML=x.map(([l,v,k])=>`<div><b class="${k||''}">${v}</b><span>${l}</span></div>`).join('');
 const card=(t,h,o={})=>`<section class="card ${o.w?'wide':''}"><div class="hd"><h2>${t}</h2>${o.r||''}</div>${h}</section>`;
@@ -118,7 +117,7 @@ function render(){
    :card('Esperando a primeira compra',VAZIO+'<p>Quando o iPhone receber um aviso de compra do Nubank, ela aparece aqui sozinha.</p><button class="lk" data-a="nub">Conectar o Nubank</button>',{w:1});
  }
  const g=$('#g'),k=tab+im,novo=k!==visto;visto=k;g.classList.remove('a');g.innerHTML=h;if(tab==='completo')linha();if(tab==='pessoal')lp();
- if(novo){g.classList.add('a');io.disconnect();[...g.children].forEach((x,i)=>{x.style.setProperty('--o',i<5?i:0);if(x.offsetTop+g.offsetTop>innerHeight-60)x.classList.add('b');io.observe(x)});const e=$('#hero');e.classList.remove('l');void e.offsetWidth;e.classList.add('l');conta([...document.querySelectorAll('#hero b,.tl [data-n],.st b')])}
+ if(novo){g.classList.add('a');io.disconnect();[...g.children].forEach((x,i)=>{x.style.setProperty('--o',i<5?i:0);if(chega||x.offsetTop+g.offsetTop>innerHeight-60)x.classList.add('b');io.observe(x)});const e=$('#hero');e.classList.remove('l');void e.offsetWidth;if(!chega)e.classList.add('l');conta([...document.querySelectorAll('#hero b,.tl [data-n],.st b')])}
 }
 let visto='',lw=0,cq=0;const io=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add('v');io.unobserve(x.target)}}),{rootMargin:'0px 0px -30px 0px'});
 function conta(bs){cancelAnimationFrame(cq);if(calmo.matches)return;const a=bs.map(b=>[b,b.textContent]).filter(x=>/^-?R\$ /.test(x[1])).map(([b,f])=>[b,f,num(f)]),t0=performance.now();

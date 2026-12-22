@@ -1,2 +1,2 @@
-// Se o app recarregou para se atualizar, a abertura continua de onde estava em vez de recomeçar.
-try{const p=+sessionStorage.getItem('abertura')||0;sessionStorage.removeItem('abertura');if(p>0&&p<6000){window.ABERTURA=p;document.documentElement.style.setProperty('--ja',-p+'ms')}}catch(e){}
+// No app instalado, a abertura usa a altura real do aparelho: o iPhone muda a altura da página enquanto abre e o logo pulava.
+if((navigator.standalone||matchMedia('(display-mode:standalone)').matches)&&innerHeight>innerWidth)document.documentElement.style.setProperty('--alt',Math.max(screen.height,screen.width)+'px');
