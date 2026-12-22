@@ -15,7 +15,7 @@ const pc=(a,b)=>b?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%
 const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0),cor=c=>`var(--c${COR[c]||0})`,p2=n=>String(n).padStart(2,'0');
 const calmo=matchMedia('(prefers-reduced-motion:reduce)');let sb,demo=false,tab='completo',D=null,ocup=false,desf=null,busca='';
 try{tab=localStorage.getItem('aba')||tab}catch(e){}
-const ABAS=['completo','uber','trafego','pessoal','nubank'];if(!ABAS.includes(tab))tab='completo';
+const ABAS=['completo','uber','trafego','pessoal'];if(!ABAS.includes(tab))tab='completo';
 let comTraf=true;try{comTraf=localStorage.getItem('trafego')!=='0'}catch(e){}
 // O banco só conhece os tipos gan e pes. O que é da gestão de tráfego vai com a marca "Tráfego: " na descrição e vira tra (recebimento) ou tga (gasto) aqui.
 const MT='Tráfego: ',doBanco=x=>MT===String(x.descricao).slice(0,MT.length)&&(x.tipo==='gan'||x.tipo==='pes')?{...x,tipo:x.tipo==='gan'?'tra':'tga',descricao:x.descricao.slice(MT.length)}:x,pBanco=o=>o.tipo==='tra'||o.tipo==='tga'?{...o,tipo:o.tipo==='tra'?'gan':'pes',descricao:MT+o.descricao}:o;
@@ -77,7 +77,7 @@ const maiores=(a,c)=>{const mx=a[0]?.[1]||1;return a.map(([n,v],i)=>`<div class=
 
 function render(){
  if(tab==='trafego'&&!comTraf)tab='completo';$('nav [data-t=trafego]').hidden=!comTraf;
- document.body.dataset.t=tab;$('#tit').textContent={completo:'Total',uber:'Uber',trafego:'Tráfego',pessoal:'Pessoal',nubank:'Nubank'}[tab];
+ document.body.dataset.t=tab;$('#tit').textContent={completo:'Total',uber:'Uber',trafego:'Tráfego',pessoal:'Pessoal'}[tab];
  document.querySelectorAll('nav [data-t]').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  const M=meses[im];if(M)$('#mes').textContent=M.n+' '+String(M.ano).slice(2);$('#ant').disabled=im<=0;$('#prox').disabled=im>=meses.length-1;
  if(!D)return;
@@ -93,7 +93,7 @@ function render(){
   +card('Evolução do saldo','<p class="rd" id="lr"></p><svg class="ln" id="ln" role="img" aria-label="Saldo acumulado por dia"></svg>',{w:1})
   +card('Entrou e saiu por semana',barras(S,[['Entrou','var(--c3)'],['Saiu','var(--c2)']]),{w:1})+card('Ranking de gastos',rank(tudo))+card('Para onde foi',rosca(tudo))
   +card('Limites do mês',limites(tudo),{r:'<button class="lk" data-a="lim">Editar</button>'})
-  +card('De onde veio',`${rosca([['Uber',bruto],['Gestão de tráfego',tre],['Outros ganhos',gan]].filter(x=>x[1]>0),'Nenhum ganho neste mês ainda.')}<p class="mut" style="margin-top:8px">${D.aj.somar_nubank?'As compras do Nubank já entram nesta conta. Não lance de novo o que passou nele, nem o pagamento da fatura.':'As compras do Nubank não entram nesta conta. Você muda isso nos ajustes.'}</p>`);
+  +card('De onde veio',`${rosca([['Uber',bruto],['Gestão de tráfego',tre],['Outros ganhos',gan]].filter(x=>x[1]>0),'Nenhum ganho neste mês ainda.')}`);
   h+=card('Lançamentos do mês',D.L.length?[...D.L].sort((a,b)=>b.d-a.d||(b.criado_em>a.criado_em?1:-1)).map(x=>`<div class="day"><button class="row" data-a="ed" data-i="${esc(x.id)}"><span>${esc(x.descricao||TP[x.tipo][0])}<span class="mut">${p2(x.d)}/${p2(D.M.mes)} · ${TP[x.tipo][0]}</span></span><b>${x.tipo==='cor'?x.valor:R(x.valor)}</b></button></div>`).join(''):VAZIO+'<p class="mut" style="text-align:center">Toque no + para lançar o primeiro valor.</p>',{w:1,r:'<span class="mut">toque para corrigir</span>'});
  }
  if(tab==='uber'){
@@ -118,7 +118,7 @@ function render(){
   +card('Para onde foi',rosca([['Sobrou',li],['Gastos',tga]].filter(x=>x[1]>0),'Nada lançado neste mês ainda.'))
   +card('Recebido por dia',cols(E),{w:1})
   +card('Recebimentos',linhas(tg(E),1),{r:bt2('tra','Lançar')})
-  +card('Gastos do trabalho',G.length?linhas(tg(G),1):'<p class="mut">Ferramentas, cursos, internet e o que mais for do trabalho. Compras do Nubank entram aqui com a categoria Tráfego.</p>',{r:bt2('tga','Lançar')});
+  +card('Gastos do trabalho',G.length?linhas(tg(G),1):'<p class="mut">Ferramentas, cursos, internet e o que mais for do trabalho.</p>',{r:bt2('tga','Lançar')});
  }
  if(tab==='pessoal'){
   const mai=[...pit].sort((a,b)=>b.v-a.v)[0],dg=D.p.filter(x=>x.v).length;
@@ -130,14 +130,6 @@ function render(){
   +card('Calendário dos gastos',calor(D.p))
   +card('Os 5 maiores gastos',t5.length?t5.map((x,i)=>`<div class="lm"><div class="row"><span>${esc(x.n)}</span><b>${R(x.v)}</b></div><div class="pb"><i style="--n:${i};width:${x.v/mx*100}%;background:${cor(x.c)}"></i></div></div>`).join(''):'<p class="mut">Nada lançado neste mês ainda.</p>')
   +card('Cada gasto',`<input id="bus" type="search" placeholder="Buscar gasto ou categoria" aria-label="Buscar gasto" value="${esc(busca)}"><div id="lp"></div>`,{w:1});
- }
- if(tab==='nubank'){
-  const ok=D.n.filter(x=>x.s==='OK'),cf=D.n.filter(x=>x.s!=='OK'&&x.s!=='Ignorado'),a=agr(ok);
-  hero(['Compras',String(ok.length)],['Gastos no Nubank',R(sum(ok,x=>x.v))],['A conferir',String(cf.length)]);
-  const dq={Uber:0,'Gestão de tráfego':0,Pessoal:0};ok.forEach(x=>dq[x.c==='Gasolina'?'Uber':x.c==='Tráfego'?'Gestão de tráfego':'Pessoal']+=x.v);
-  h=D.n.length?card('De quem é cada gasto',rosca(Object.entries(dq).filter(x=>x[1]>0)),{w:1})+card('Ranking de categorias',rank(a))+card('Por categoria',rosca(a))+card('Gastos por dia',cols(ok),{w:1})
-   +card('Compras',[...D.n].reverse().map(x=>`<div class="day"><button class="row" data-a="nu" data-l="${x.l}"><span>${esc(x.loja)}<span class="mut" style="display:block">${p2(x.d)}/${p2(D.M.mes)} ${esc(x.h)} · ${esc(x.c)}${x.s==='OK'?'':' · '+esc(x.s)}</span></span><b>${R(x.v)}</b></button></div>`).join(''),{w:1,r:'<span class="mut">toque para corrigir</span>'})
-   :card('Esperando a primeira compra',VAZIO+'<p>Quando o iPhone receber um aviso de compra do Nubank, ela aparece aqui sozinha.</p><button class="lk" data-a="nub">Conectar o Nubank</button>',{w:1});
  }
  const g=$('#g'),k=tab+im,novo=k!==visto;visto=k;g.classList.remove('a');g.innerHTML=h;if(tab==='completo')linha();if(tab==='pessoal')lp();
  if(novo){g.classList.add('a');io.disconnect();[...g.children].forEach((x,i)=>{x.style.setProperty('--o',i<5?i:0);if(chega||x.offsetTop+g.offsetTop>innerHeight-60)x.classList.add('b');io.observe(x)});const e=$('#hero');e.classList.remove('l');void e.offsetWidth;if(!chega)e.classList.add('l');conta([...document.querySelectorAll('#hero b,.tl [data-n],.st b')])}
@@ -183,7 +175,7 @@ const linhas=(a,dd)=>a.length?a.map(x=>`<div class="day"><button class="row" ${x
 const tres=a=>`<div class="card v" style="--o:0"><div class="st">${a.map(x=>`<div><b>${x[1]}</b><span class="mut">${x[0]}</span></div>`).join('')}</div></div>`;
 const cx=(t,h,o)=>`<section class="card v" style="--o:${o}"><div class="hd"><h2>${t}</h2></div>${h}</section>`;
 function telaCat(c){const NU=D.n.filter(x=>x.s==='OK'),L=(t,n)=>D.L.filter(x=>x.tipo===t).map(x=>({n:x.descricao||n,v:x.valor,d:x.d,id:x.id})),N=k=>NU.filter(x=>x.c===k).map(x=>({n:x.loja,v:x.v,d:x.d,nu:x.l}));
- const a=(tab==='nubank'?N(c):c==='Gasolina'?[...L('gas','Gasolina'),...(D.aj.somar_nubank?N(c):[])]:c==='Comida na rua'?L('rua',c):c==='Gestão de tráfego'?D.t.flatMap(x=>x.s):D.p.flatMap(x=>x.it.filter(i=>i.c===c).map(i=>({...i,d:x.d})))).sort((x,y)=>y.d-x.d),t=sum(a,x=>x.v);
+ const a=(c==='Gasolina'?[...L('gas','Gasolina'),...(D.aj.somar_nubank?N(c):[])]:c==='Comida na rua'?L('rua',c):c==='Gestão de tráfego'?D.t.flatMap(x=>x.s):D.p.flatMap(x=>x.it.filter(i=>i.c===c).map(i=>({...i,d:x.d})))).sort((x,y)=>y.d-x.d),t=sum(a,x=>x.v);
  tela(c,tres([['Total no mês',R(t)],['Lançamentos',a.length],['Média de cada',R(a.length?t/a.length:0)]])+cx('Por dia',cols(a,{c:cor(c)}),1)+cx('Lançamentos',linhas(a,1),2))}
 function telaDia(d){const u=D.u[d-1],a=[...D.L.filter(x=>x.d===d).map(x=>({n:x.descricao||TP[x.tipo][0],k:TP[x.tipo][0],v:x.valor,id:x.id,q:x.tipo==='cor'})),...D.n.filter(x=>x.d===d&&x.s==='OK').map(x=>({n:x.loja,k:'Nubank · '+x.c,v:x.v,nu:x.l}))],p=D.p[d-1].v;
  tela(u.n,tres([['Faturou',R(u.b)],['Gastou no Uber',R(u.g+u.a)],['Sobrou',R(u.b-u.g-u.a)]])+(u.b?cx('Meta do dia',`<div class="rg">${anel(u.b,D.meta)}<div><b>${u.b>=D.meta?'Meta batida!':'Faltaram '+R(D.meta-u.b)}</b><span class="mut">${u.c?`${u.c} corridas, ${R(u.b/u.c)} cada`:'Meta de '+R(D.meta)}</span></div></div>`,1):'')+cx('Tudo desse dia',linhas(a)+(p?`<p class="mut">Gastos pessoais do dia: ${R(p)}.</p>`:''),2))}
@@ -198,16 +190,12 @@ const poe=async o=>ok(await sb.from('ajustes').update(o).eq('user_id',D.aj.user_
 function edLim(){if(!D)return;const cs=['Gasolina','Comida na rua',...PCAT];
  abre(`<h2>Meta e limites</h2><p class="mut">Deixe em branco o que não quiser limitar.</p><label>Meta de faturamento por dia<input id="me" inputmode="decimal" value="${br(D.meta)}"></label>${cs.map(c=>`<label>${c}<input data-c="${c}" inputmode="decimal" placeholder="Sem limite" value="${D.lim[c]?br(D.lim[c]):''}"></label>`).join('')}${btns('Salvar')}`);
  $('#sv').onclick=()=>salvar(async()=>{const l={};dl.querySelectorAll('[data-c]').forEach(i=>{const v=valor(i.value.trim());if(v>0)l[i.dataset.c]=v});await poe({meta:valor($('#me').value.trim()),limites:l});dl.close();await carregar();avis('Meta e limites salvos.')})}
-function ajustes(){if(!D)return;abre(`<h2>Ajustes</h2><button class="row" data-a="lim"><span>Meta e limites</span></button><button class="row" data-a="nub"><span>Conectar o Nubank</span></button><label class="ck"><input type="checkbox" id="sn" ${D.aj.somar_nubank?'checked':''}>Somar as compras do Nubank no mês</label><label class="ck"><input type="checkbox" id="mtf" ${comTraf?'checked':''}>Mostrar a aba Tráfego</label><div class="sx"><label>Nova senha<input id="ns" type="password" autocomplete="new-password" minlength="8"></label><button class="lk" id="ts">Trocar senha</button></div><p class="msg" id="mg" role="status"></p><div class="sx"><button class="lk" id="sr">Sair da conta</button><br><button class="lk per" id="ac">Apagar minha conta e meus dados</button></div><div class="act"><button class="btn" data-a="x">Fechar</button></div>`);
+function ajustes(){if(!D)return;abre(`<h2>Ajustes</h2><button class="row" data-a="lim"><span>Meta e limites</span></button><label class="ck"><input type="checkbox" id="mtf" ${comTraf?'checked':''}>Mostrar a aba Tráfego</label><div class="sx"><label>Nova senha<input id="ns" type="password" autocomplete="new-password" minlength="8"></label><button class="lk" id="ts">Trocar senha</button></div><p class="msg" id="mg" role="status"></p><div class="sx"><button class="lk" id="sr">Sair da conta</button><br><button class="lk per" id="ac">Apagar minha conta e meus dados</button></div><div class="act"><button class="btn" data-a="x">Fechar</button></div>`);
  const mg=t=>$('#mg').textContent=t;
- $('#sn').onchange=async e=>{const v=e.target.checked;try{await poe({somar_nubank:v});await carregar();mg('Salvo.')}catch(x){e.target.checked=!v;mg(falha(x))}};
  $('#mtf').onchange=e=>{comTraf=e.target.checked;try{localStorage.setItem('trafego',comTraf?'1':'0')}catch(x){}render()};
  $('#ts').onclick=async()=>{const s=$('#ns').value;if(s.length<8)return mg('A senha precisa ter pelo menos 8 caracteres.');const r=await sb.auth.updateUser({password:s});mg(r.error?'Não troquei a senha. Saia, entre de novo e tente outra vez.':'Senha trocada.')};
  $('#sr').onclick=async()=>{dl.close();await sb.auth.signOut({scope:'local'});if(demo)sairDemo()};
  $('#ac').onclick=()=>{abre(`<h2>Apagar a conta?</h2><p style="margin-top:10px">Todos os seus lançamentos, compras e ajustes serão apagados. Não dá para desfazer.</p><label>Escreva APAGAR para confirmar<input id="cf" autocomplete="off"></label>${btns('Apagar tudo')}`);$('#sv').onclick=()=>$('#cf').value.trim().toUpperCase()!=='APAGAR'?$('#mg').textContent='Escreva APAGAR para confirmar.':salvar(async()=>{ok(await sb.rpc('apagar_conta'));dl.close();await sb.auth.signOut({scope:'local'});if(demo)sairDemo()})}}
-function nubank(){const C=window.MEU_GIRO,cp=t=>`<div class="cp"><code>${esc(t)}</code><button class="lk" data-cp="${esc(t)}">Copiar</button></div>`;
- abre(`<h2>Conectar o Nubank</h2><p class="mut">Precisa de iPhone com iOS 27 ou mais novo. O app só recebe o texto do aviso de compra. Ele não acessa sua conta.</p><ol><li>No app Atalhos, crie um atalho e, em Descrever um atalho, cole:${cp('Quando eu receber uma notificação do app Nubank, enviar o título e o corpo da notificação para uma URL usando Obter Conteúdo de URL, com método POST e corpo JSON')}</li><li>Toque em Editar. No campo URL, cole:${cp(C.url+'/rest/v1/rpc/receber_aviso')}</li><li>Abra a seta do bloco. Em Cabeçalhos, adicione <b>apikey</b> com o valor:${cp(C.chave)}</li><li>No corpo, deixe três campos de texto, em minúsculas: <b>titulo</b> (Título), <b>texto</b> (Corpo) e <b>chave</b>, com o valor:${cp(D.aj.chave)}</li><li>Toque no play. Deve aparecer "Ignorado: não é gasto". Permita sempre o envio e ligue a automação.</li></ol><p class="mut">A chave é só sua. Quem tiver ela consegue lançar compras falsas na sua conta.</p><button class="lk" id="nk">Gerar outra chave</button><p class="msg" id="mg" role="status"></p><div class="act"><button class="btn" data-a="x">Fechar</button></div>`);
- $('#nk').onclick=async()=>{try{await poe({chave:crypto.randomUUID()});await carregar();nubank();$('#mg').textContent='Chave nova criada. Troque no Atalho também.'}catch(e){$('#mg').textContent=falha(e)}}}
 
 let criar=false;
 function entrada(m=''){sai();abriu();D=null;visto='';dl.close();$('#app').hidden=true;const e=$('#ent');e.hidden=false;const C=window.MEU_GIRO,pronto=C?.url&&C?.chave;
@@ -224,7 +212,7 @@ document.addEventListener('click',e=>{const f=e.target.closest('[data-cn]');if(f
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.dia)telaDia(+b.dataset.dia);if(b.dataset.cat)telaCat(b.dataset.cat);
  if(b.dataset.t){const O=ABAS;$('#hero').style.setProperty('--dx',(O.indexOf(b.dataset.t)<O.indexOf(tab)?-60:60)+'px');tab=b.dataset.t;try{localStorage.setItem('aba',tab)}catch(x){}render();scrollTo(0,0)}
- if(b.dataset.tx)ponto(b);const a=b.dataset.a;if(a==='x')dl.close();if(a==='lim')edLim();if(a==='nu')edNu(b.dataset.l);if(a==='nub')nubank();if(a==='nt')lancar(null,b.dataset.k);if(a==='mt')praTrafego(b);if(a==='ed')lancar(D.L.find(x=>x.id===b.dataset.i));
+ if(b.dataset.tx)ponto(b);const a=b.dataset.a;if(a==='x')dl.close();if(a==='lim')edLim();if(a==='nu')edNu(b.dataset.l);if(a==='nt')lancar(null,b.dataset.k);if(a==='mt')praTrafego(b);if(a==='ed')lancar(D.L.find(x=>x.id===b.dataset.i));
  if(b.dataset.cp)navigator.clipboard.writeText(b.dataset.cp).then(()=>b.textContent='Copiado',()=>b.textContent='Segure para copiar')});
 const ponto=b=>{b.parentNode.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');b.closest('section').querySelector('.rd').innerHTML=b.dataset.tx};
 document.addEventListener('pointerover',e=>{const b=e.target.closest('[data-tx]');if(b)ponto(b)});
