@@ -44,6 +44,10 @@ const esqueleto=()=>{$('#g').classList.remove('a');$('#g').innerHTML=[92,92,230,
 const t0=performance.now();let foi=false;
 function abriu(){if(foi)return;foi=true;setTimeout(()=>{const a=$('#ab');a.classList.add('f');setTimeout(()=>a.remove(),500);if(D){visto='';render()}},calmo.matches?0:Math.max(0,1350-(performance.now()-t0)))}
 setTimeout(abriu,4500);
+// Quando sai versão nova, o app troca sozinho, sem esperar o cache do iPhone.
+const VERSAO='4';let vendo=false;
+async function novidade(){if(vendo||document.hidden)return;vendo=true;try{const r=await fetch('versao.txt?x='+Date.now(),{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&/^\d+$/.test(v)&&+v>+VERSAO&&new URLSearchParams(location.search).get('v')!==v&&!dl.open)location.replace('./?v='+v)}catch(e){}vendo=false}
+setTimeout(novidade,300);document.addEventListener('visibilitychange',novidade);
 const VAZIO='<div class="vz"><svg viewBox="0 0 150 84" aria-hidden="true"><path class="r" d="M4 72H146" stroke="var(--mut)" stroke-width="3" stroke-dasharray="14 10" stroke-linecap="round"/><g class="k"><path d="M34 60V46q0-5 6-6l10-2 9-13q3-4 8-4h22q5 0 8 4l9 13 8 2q6 1 6 7v13z" fill="var(--ac)"/><path d="M58 37l6-9q1-2 4-2h8v11zM81 37V26h7q3 0 5 2l6 9z" fill="var(--bg)"/><circle cx="54" cy="61" r="9" fill="var(--ink)"/><circle cx="54" cy="61" r="4" fill="var(--card)"/><circle cx="101" cy="61" r="9" fill="var(--ink)"/><circle cx="101" cy="61" r="4" fill="var(--card)"/></g></svg></div>';
 const hero=(...x)=>$('#hero').innerHTML=x.map(([l,v,k])=>`<div><b class="${k||''}">${v}</b><span>${l}</span></div>`).join('');
 const card=(t,h,o={})=>`<section class="card ${o.w?'wide':''}"><div class="hd"><h2>${t}</h2>${o.r||''}</div>${h}</section>`;
