@@ -3,10 +3,10 @@
 
 const $=s=>document.querySelector(s);
 const NM=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const COR={'Gasolina':1,'Comida na rua':2,'Alimentação':3,'Contas':4,'Presentes e festas':5,'Saúde':6,'Lazer':7,'Carro':8,'Mercado':7,'Farmácia':6,'Assinaturas':4,'Compras online':5,'Pix':2,'Sobrou':3};
-const NCAT=['Gasolina','Mercado','Alimentação','Farmácia','Carro','Assinaturas','Compras online','Pix','Conferir'];
+const COR={'Gasolina':1,'Comida na rua':2,'Alimentação':3,'Contas':4,'Presentes e festas':5,'Saúde':6,'Lazer':7,'Carro':8,'Mercado':7,'Farmácia':6,'Assinaturas':4,'Compras online':5,'Pix':2,'Sobrou':3,'Gestão de tráfego':3,'Tráfego':3,'Uber':1,'Pessoal':2,'Outros ganhos':4};
+const NCAT=['Gasolina','Mercado','Alimentação','Farmácia','Carro','Assinaturas','Compras online','Pix','Tráfego','Conferir'];
 const PCAT=['Alimentação','Contas','Presentes e festas','Saúde','Lazer','Carro','Outros'];
-const RG=[['Carro',/carro|vidro|multa|pneu|oficina|oleo|lavar/],['Contas',/conta |pagamento|cartao|fatura|nubank|aluguel|internet|luz|seguro|boleto/],['Presentes e festas',/presente|natal|ano novo|festa|aniversario/],['Saúde',/medic|remedio|farmac|consulta|exame|dentista/],['Alimentação',/almoco|janta|cafe|lanche|hamb|burg|pizza|picole|sorvete|pudim|sushi|mercado|bebida|comida|padaria|refri/],['Lazer',/lazer|fim de semana|cinema|bar\b|passeio|viagem/]];
+const RG=[['Carro',/carro|vidro|multa|pneu|oficina|oleo|lavar/],['Contas',/conta |pagamento|cartao|fatura|nubank|aluguel|internet|luz|seguro|boleto|financiamento|emprestimo/],['Presentes e festas',/presente|natal|ano novo|festa|aniversario/],['Saúde',/medic|remedio|farmac|consulta|exame|dentista/],['Alimentação',/almoco|janta|cafe|lanche|hamb|burg|pizza|picole|sorvete|pudim|sushi|mercado|bebida|comida|padaria|refri/],['Lazer',/lazer|fim de semana|cinema|bar\b|passeio|viagem/]];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const sa=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const num=s=>{if(typeof s==='number')return s;const t=String(s??''),n=Number(t.replace(/[^\d,]/g,'').replace(',','.'));return (/^\s*-/.test(t)?-1:1)*(n||0)};
@@ -15,7 +15,10 @@ const pc=(a,b)=>b?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%
 const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0),cor=c=>`var(--c${COR[c]||0})`,p2=n=>String(n).padStart(2,'0');
 const calmo=matchMedia('(prefers-reduced-motion:reduce)');let sb,demo=false,tab='completo',D=null,ocup=false,desf=null,busca='';
 try{tab=localStorage.getItem('aba')||tab}catch(e){}
-if(!['completo','uber','pessoal','nubank'].includes(tab))tab='completo';
+const ABAS=['completo','uber','trafego','pessoal','nubank'];if(!ABAS.includes(tab))tab='completo';
+let comTraf=true;try{comTraf=localStorage.getItem('trafego')!=='0'}catch(e){}
+// O banco só conhece os tipos gan e pes. O que é da gestão de tráfego vai com a marca "Tráfego: " na descrição e vira tra (recebimento) ou tga (gasto) aqui.
+const MT='Tráfego: ',doBanco=x=>MT===String(x.descricao).slice(0,MT.length)&&(x.tipo==='gan'||x.tipo==='pes')?{...x,tipo:x.tipo==='gan'?'tra':'tga',descricao:x.descricao.slice(MT.length)}:x,pBanco=o=>o.tipo==='tra'||o.tipo==='tga'?{...o,tipo:o.tipo==='tra'?'gan':'pes',descricao:MT+o.descricao}:o;
 
 const catDe=n=>(RG.find(r=>r[1].test(sa(n)+' '))||['Outros'])[0],PARA={'Mercado':'Alimentação','Farmácia':'Saúde','Assinaturas':'Contas','Compras online':'Outros','Pix':'Outros','Conferir':'Outros'};
 const ok=r=>{if(r.error)throw r.error;return r.data};
@@ -29,12 +32,13 @@ async function carregar(){
   const [l,c,a]=(await Promise.all([sb.from('lancamentos').select('*').gte('dia',iso(M,1)).lte('dia',iso(M,n)).order('criado_em'),sb.from('compras').select('*').gte('quando',new Date(M.ano,M.mes-1,1).toISOString()).lt('quando',new Date(M.ano,M.mes,1).toISOString()).order('quando'),sb.from('ajustes').select('*').single()])).map(ok);
   if(M!==meses[im])return;
   const nova=JSON.stringify([uid,demo,iso(M,1),new Date().toDateString(),l,c,a]),igual=D&&nova===sig;sig=nova;
-  const L=l.map(x=>({...x,valor:+x.valor,d:+x.dia.slice(8)})),N=c.map(x=>{const q=new Date(x.quando);return{l:x.id,loja:x.loja,v:+x.valor,c:x.categoria,s:x.situacao,d:q.getDate(),h:p2(q.getHours())+':'+p2(q.getMinutes())}});
+  const L=l.map(doBanco).map(x=>({...x,valor:+x.valor,d:+x.dia.slice(8)})),N=c.map(x=>{const q=new Date(x.quando);return{l:x.id,loja:x.loja,v:+x.valor,c:x.categoria,s:x.situacao,d:q.getDate(),h:p2(q.getHours())+':'+p2(q.getMinutes())}});
   const nu=a.somar_nubank?N.filter(x=>x.s==='OK'):[],ds=Array.from({length:n},(_,i)=>i+1),nome=d=>`${p2(d)}/${p2(M.mes)} (${SEM[new Date(M.ano,M.mes-1,d).getDay()]}.)`;
   const de=(d,t)=>L.filter(x=>x.d===d&&x.tipo===t),S=(d,t)=>sum(de(d,t),x=>x.valor);
   D={M,lim:a.limites||{},meta:+a.meta,aj:a,L,n:N,
    u:ds.map(d=>{const g=nu.filter(x=>x.d===d&&x.c==='Gasolina');return{d,n:nome(d),b:S(d,'fat'),g:S(d,'gas')+sum(g,x=>x.v),a:S(d,'rua'),c:S(d,'cor'),t:[...de(d,'gas').map(x=>(x.descricao||'Gasolina')+' '+R(x.valor)),...g.map(x=>x.loja+' '+R(x.v)+' (Nubank)'),...de(d,'rua').map(x=>(x.descricao||'Comida na rua')+' '+R(x.valor))].join('; ')}}),
-   p:ds.map(d=>{const it=[...de(d,'pes').map(x=>({n:x.descricao||'Gasto',v:x.valor,c:catDe(x.descricao),id:x.id})),...nu.filter(x=>x.d===d&&x.c!=='Gasolina').map(x=>({n:x.loja,v:x.v,c:PARA[x.c]||x.c,nu:x.l}))];return{d,n:nome(d),it,v:sum(it,x=>x.v)}}),
+   p:ds.map(d=>{const it=[...de(d,'pes').map(x=>({n:x.descricao||'Gasto',v:x.valor,c:catDe(x.descricao),id:x.id})),...nu.filter(x=>x.d===d&&x.c!=='Gasolina'&&x.c!=='Tráfego').map(x=>({n:x.loja,v:x.v,c:PARA[x.c]||x.c,nu:x.l}))];return{d,n:nome(d),it,v:sum(it,x=>x.v)}}),
+   t:ds.map(d=>{const e=de(d,'tra').map(x=>({n:x.descricao||'Recebimento',v:x.valor,d,id:x.id})),s=[...de(d,'tga').map(x=>({n:x.descricao||'Gasto do tráfego',v:x.valor,d,id:x.id})),...nu.filter(x=>x.d===d&&x.c==='Tráfego').map(x=>({n:x.loja,v:x.v,d,nu:x.l}))];return{d,n:nome(d),e,s,r:sum(e,x=>x.v),g:sum(s,x=>x.v)}}),
    g:ds.map(d=>({d,v:S(d,'gan')}))};
   $('#aviso').hidden=true;const h=new Date();$('#up').textContent=`Atualizado às ${p2(h.getHours())}:${p2(h.getMinutes())}.`;if(!igual)render();
  }catch(e){erro(e)}finally{ocup=false;$('#atu').disabled=false;if(meses[im]!==M)carregar();else abriu()}
@@ -52,7 +56,7 @@ const hero=(...x)=>$('#hero').innerHTML=x.map(([l,v,k])=>`<div><b class="${k||''
 const card=(t,h,o={})=>`<section class="card ${o.w?'wide':''}"><div class="hd"><h2>${t}</h2>${o.r||''}</div>${h}</section>`;
 const agr=a=>{const m={};a.forEach(x=>m[x.c]=(m[x.c]||0)+x.v);return Object.entries(m).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])};
 function rank(a){const t=sum(a,x=>x[1]),mx=a[0]?.[1]||1;return a.length?`<ul class="rk">${a.map(([c,v],n)=>`<li><button data-cat="${esc(c)}"><span>${esc(c)}</span><div class="tr"><i style="--n:${n};width:${v/mx*52}%;background:${cor(c)}"></i><span>${R(v)}</span></div></button></li>`).join('')}</ul><p class="mut" style="margin-top:8px">${esc(a[0][0])} é ${pc(a[0][1],t)} do total de ${R(t)}.</p>`:'<p class="mut">Nenhum gasto neste mês ainda.</p>'}
-function rosca(a){if(!a.length)return '<p class="mut">Nenhum gasto neste mês ainda.</p>';const cz=a.filter(x=>COR[x[0]]),cinza=a.filter(x=>!COR[x[0]]);if(cz.length<7&&cinza.length<2)cz.push(...cinza.splice(0));let b=cz.slice(0,7);const o=sum([...cz.slice(7),...cinza],x=>x[1]);if(o)b=[...b,['Demais',o]];const t=sum(b,x=>x[1]),C=2*Math.PI*60;let k=0;
+function rosca(a,vz='Nenhum gasto neste mês ainda.'){if(!a.length)return `<p class="mut">${vz}</p>`;const cz=a.filter(x=>COR[x[0]]),cinza=a.filter(x=>!COR[x[0]]);if(cz.length<7&&cinza.length<2)cz.push(...cinza.splice(0));let b=cz.slice(0,7);const o=sum([...cz.slice(7),...cinza],x=>x[1]);if(o)b=[...b,['Demais',o]];const t=sum(b,x=>x[1]),C=2*Math.PI*60;let k=0;
  return `<div class="dn"><svg viewBox="0 0 160 160" role="img" aria-label="Divisão por categoria">${b.map(([c,v])=>{const f=v/t*C,s=`<circle cx="80" cy="80" r="60" fill="none" stroke="${cor(c)}" stroke-width="26" stroke-dasharray="${Math.max(f-(b.length>1?2:0),.5)} ${C}" stroke-dashoffset="${-k}" transform="rotate(-90 80 80)" data-cn="${esc(c)}" data-cv="${R(v)}"/>`;k+=f;return s}).join('')}<text class="cv" x="80" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${R(t)}</text><text class="cn" x="80" y="95" text-anchor="middle" font-size="11" fill="var(--mut)">total</text></svg><ul>${b.map(([c,v])=>`<li><button data-cn="${esc(c)}" data-cv="${R(v)}"><span class="dot" style="background:${cor(c)}"></span>${esc(c)}<b>${pc(v,t)}</b></button></li>`).join('')}</ul></div>`}
 const H=new Date(),meses=Array.from({length:14},(_,i)=>{const d=new Date(H.getFullYear(),H.getMonth()-12+i,1);return{n:NM[d.getMonth()],mes:d.getMonth()+1,ano:d.getFullYear()}});let im=12;
 const nd=()=>new Date(D.M.ano,D.M.mes,0).getDate();
@@ -67,22 +71,29 @@ const anel=(v,m)=>{const p=m?v/m:0,C=2*Math.PI*52;return `<svg viewBox="0 0 132 
 const mel=(a,f)=>a.reduce((x,y)=>f(y)>(x?f(x):0)?y:x,null);
 const hoje=()=>{const h=new Date();return h.getFullYear()===D.M.ano&&h.getMonth()+1===D.M.mes?h.getDate():0};
 
+// Uma linha por profissão: quanto entrou, quanto saiu e quanto sobrou. Tocar abre a aba.
+const profs=a=>{const mx=Math.max(1,...a.map(x=>x.e));return a.map((x,i)=>`<div class="day"><button class="row" data-t="${x.t}"><span><b>${x.n}</b><span class="mut">Entrou ${R(x.e)}</span><span class="mut">Saiu ${R(x.s)}</span></span><b class="${x.e-x.s<0?'neg':'pos'}">${R(x.e-x.s)}</b></button><div class="pb"><i style="--n:${i};width:${x.e/mx*100}%;background:${cor(x.n)}"></i></div></div>`).join('')};
+const maiores=(a,c)=>{const mx=a[0]?.[1]||1;return a.map(([n,v],i)=>`<div class="lm"><div class="row"><span>${esc(n)}</span><b>${R(v)}</b></div><div class="pb"><i style="--n:${i};width:${v/mx*100}%;background:${c}"></i></div></div>`).join('')};
+
 function render(){
- document.body.dataset.t=tab;$('#tit').textContent={completo:'Completo',uber:'Uber',pessoal:'Pessoal',nubank:'Nubank'}[tab];
+ if(tab==='trafego'&&!comTraf)tab='completo';$('nav [data-t=trafego]').hidden=!comTraf;
+ document.body.dataset.t=tab;$('#tit').textContent={completo:'Total',uber:'Uber',trafego:'Tráfego',pessoal:'Pessoal',nubank:'Nubank'}[tab];
  document.querySelectorAll('nav [data-t]').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  const M=meses[im];if(M)$('#mes').textContent=M.n+' '+String(M.ano).slice(2);$('#ant').disabled=im<=0;$('#prox').disabled=im>=meses.length-1;
  if(!D)return;
- const bruto=sum(D.u,x=>x.b),gas=sum(D.u,x=>x.g),rua=sum(D.u,x=>x.a),pes=sum(D.p,x=>x.v),gan=sum(D.g,x=>x.v),pit=D.p.flatMap(x=>x.it.map(i=>({...i,d:x.d})));
+ const bruto=sum(D.u,x=>x.b),gas=sum(D.u,x=>x.g),rua=sum(D.u,x=>x.a),pes=sum(D.p,x=>x.v),gan=sum(D.g,x=>x.v),tre=sum(D.t,x=>x.r),tga=sum(D.t,x=>x.g),ent=bruto+tre+gan,sai_=gas+rua+tga+pes,pit=D.p.flatMap(x=>x.it.map(i=>({...i,d:x.d})));
  const mb=mel(D.u,x=>x.b),mg=mel(pit,x=>x.v),bt=D.u.filter(x=>x.b>0&&x.b>=D.meta).length,nr=D.u.filter(x=>x.b>0).length,pas=hoje()||nd();
- const tudo=agr([{c:'Gasolina',v:gas},{c:'Comida na rua',v:rua},...pit]);let h='';
+ const tudo=agr([{c:'Gasolina',v:gas},{c:'Comida na rua',v:rua},{c:'Gestão de tráfego',v:tga},...pit]);let h='';
  if(tab==='completo'){
-  hero(['Entrou',R(bruto+gan)],['Saldo do mês',R(bruto+gan-gas-rua-pes),bruto+gan-gas-rua-pes<0?'neg':''],['Saiu',R(gas+rua+pes)]);
-  const S=[[1,7],[8,14],[15,21],[22,28],[29,nd()]].filter(x=>x[0]<=x[1]).map(([a,b])=>{const e=l=>l.filter(x=>x.d>=a&&x.d<=b);return{n:a+'–'+b,t:'Dias '+a+' a '+b,v:[sum(e(D.u),x=>x.b)+sum(e(D.g),x=>x.v),sum(e(D.u),x=>x.g+x.a)+sum(e(D.p),x=>x.v)]}});
-  h=tiles([['Melhor dia no Uber',R(mb?.b||0),mb?dm(mb.d):'Sem corrida ainda'],['Maior gasto',R(mg?.v||0),mg?mg.n+', '+dm(mg.d):'Nenhum ainda'],['Meta batida',`${bt} de ${nr}`,'dias rodados'],['Gasto médio por dia',R((gas+rua+pes)/pas),'Uber e pessoal']])
+  hero(['Entrou',R(ent)],['Saldo do mês',R(ent-sai_),ent-sai_<0?'neg':''],['Saiu',R(sai_)]);
+  const S=[[1,7],[8,14],[15,21],[22,28],[29,nd()]].filter(x=>x[0]<=x[1]).map(([a,b])=>{const e=l=>l.filter(x=>x.d>=a&&x.d<=b);return{n:a+'–'+b,t:'Dias '+a+' a '+b,v:[sum(e(D.u),x=>x.b)+sum(e(D.t),x=>x.r)+sum(e(D.g),x=>x.v),sum(e(D.u),x=>x.g+x.a)+sum(e(D.t),x=>x.g)+sum(e(D.p),x=>x.v)]}});
+  const so=ent-gas-rua-tga;
+  h=card('Quanto cada profissão deixou',profs([{n:'Uber',t:'uber',e:bruto,s:gas+rua},...(comTraf||tre||tga?[{n:'Gestão de tráfego',t:comTraf?'trafego':'completo',e:tre,s:tga}]:[]),...(gan?[{n:'Outros ganhos',t:'pessoal',e:gan,s:0}]:[])])+`<div class="day row"><span>Sobrou do trabalho</span><b>${R(so)}</b></div><div class="day"><button class="row" data-t="pessoal"><span>Gastos pessoais</span><b class="neg">${R(-pes)}</b></button></div><div class="day row"><b>Saldo do mês</b><b class="${so-pes<0?'neg':'pos'}">${R(so-pes)}</b></div>`,{w:1})
+  +tiles([['Melhor dia no Uber',R(mb?.b||0),mb?dm(mb.d):'Sem corrida ainda'],['Maior gasto',R(mg?.v||0),mg?mg.n+', '+dm(mg.d):'Nenhum ainda'],['Meta batida',`${bt} de ${nr}`,'dias rodados'],['Gasto médio por dia',R(sai_/pas),'tudo somado']])
   +card('Evolução do saldo','<p class="rd" id="lr"></p><svg class="ln" id="ln" role="img" aria-label="Saldo acumulado por dia"></svg>',{w:1})
   +card('Entrou e saiu por semana',barras(S,[['Entrou','var(--c3)'],['Saiu','var(--c2)']]),{w:1})+card('Ranking de gastos',rank(tudo))+card('Para onde foi',rosca(tudo))
   +card('Limites do mês',limites(tudo),{r:'<button class="lk" data-a="lim">Editar</button>'})
-  +card('De onde veio',`<ul>${[['Uber (bruto)',bruto],['Ganhos fora do Uber',gan]].map(x=>`<li class="day row"><span>${x[0]}</span><b class="pos">${R(x[1])}</b></li>`).join('')}</ul><p class="mut" style="margin-top:8px">${D.aj.somar_nubank?'As compras do Nubank já entram nesta conta. Não lance de novo o que passou nele, nem o pagamento da fatura.':'As compras do Nubank não entram nesta conta. Você muda isso nos ajustes.'}</p>`);
+  +card('De onde veio',`${rosca([['Uber',bruto],['Gestão de tráfego',tre],['Outros ganhos',gan]].filter(x=>x[1]>0),'Nenhum ganho neste mês ainda.')}<p class="mut" style="margin-top:8px">${D.aj.somar_nubank?'As compras do Nubank já entram nesta conta. Não lance de novo o que passou nele, nem o pagamento da fatura.':'As compras do Nubank não entram nesta conta. Você muda isso nos ajustes.'}</p>`);
   h+=card('Lançamentos do mês',D.L.length?[...D.L].sort((a,b)=>b.d-a.d||(b.criado_em>a.criado_em?1:-1)).map(x=>`<div class="day"><button class="row" data-a="ed" data-i="${esc(x.id)}"><span>${esc(x.descricao||TP[x.tipo][0])}<span class="mut">${p2(x.d)}/${p2(D.M.mes)} · ${TP[x.tipo][0]}</span></span><b>${x.tipo==='cor'?x.valor:R(x.valor)}</b></button></div>`).join(''):VAZIO+'<p class="mut" style="text-align:center">Toque no + para lançar o primeiro valor.</p>',{w:1,r:'<span class="mut">toque para corrigir</span>'});
  }
  if(tab==='uber'){
@@ -98,6 +109,17 @@ function render(){
   +card('Para onde foi o faturamento',rosca([['Sobrou',liq],['Gasolina',gas],['Comida na rua',rua]].filter(x=>x[1]>0)))
   +card('Dia a dia',lista(D.u.filter(x=>x.b||x.g||x.a||x.t).reverse().map(x=>[x.n,x.b-x.g-x.a,`Faturou ${R(x.b)}${x.c?` em ${x.c} ${x.c===1?'corrida':'corridas'} (${R(x.b/x.c)} cada)`:''}. ${x.t||'Gasolina '+R(x.g)+'; na rua '+R(x.a)}`,x.d])),{w:1,r:'<span class="mut">sobrou</span>'});
  }
+ if(tab==='trafego'){
+  const E=D.t.flatMap(x=>x.e),G=D.t.flatMap(x=>x.s),li=tre-tga,cl=agr(E.map(x=>({c:x.n,v:x.v}))),o=D.L.filter(x=>x.tipo==='gan'),tg=so=>so.sort((x,y)=>y.d-x.d),bt2=(k,t)=>`<button class="lk" data-a="nt" data-k="${k}">${t}</button>`;
+  hero(['Recebeu',R(tre)],['Sobrou',R(li),li<0?'neg':''],['Gastou',R(tga)]);
+  h=(o.length?card('Algum destes é da gestão de tráfego?',`<p class="mut">Estão como outros ganhos. Toque para trazer para cá.</p>${o.map(x=>`<div class="day row"><span>${esc(x.descricao||'Ganho')}<span class="mut">${dm(x.d)} · ${R(x.valor)}</span></span><button class="btn p" data-a="mt" data-i="${esc(x.id)}">É do tráfego</button></div>`).join('')}`,{w:1}):'')
+  +tiles([['Maior cliente',R(cl[0]?.[1]||0),cl[0]?.[0]||'Nenhum ainda'],['Parte do que entrou',pc(tre,ent),'de todos os ganhos'],['Clientes e fontes',String(cl.length),'pagaram neste mês'],['Gasto da operação',pc(tga,tre),'do que recebeu']])
+  +card('Quem pagou',cl.length?maiores(cl,'var(--c3)'):'<p class="mut">Lance o que cada cliente pagou. Use sempre o mesmo nome para o app somar.</p>',{r:bt2('tra','Lançar')})
+  +card('Para onde foi',rosca([['Sobrou',li],['Gastos',tga]].filter(x=>x[1]>0),'Nada lançado neste mês ainda.'))
+  +card('Recebido por dia',cols(E),{w:1})
+  +card('Recebimentos',linhas(tg(E),1),{r:bt2('tra','Lançar')})
+  +card('Gastos do trabalho',G.length?linhas(tg(G),1):'<p class="mut">Ferramentas, cursos, internet e o que mais for do trabalho. Compras do Nubank entram aqui com a categoria Tráfego.</p>',{r:bt2('tga','Lançar')});
+ }
  if(tab==='pessoal'){
   const mai=[...pit].sort((a,b)=>b.v-a.v)[0],dg=D.p.filter(x=>x.v).length;
   hero(['Maior gasto',R(mai?.v||0)],['Gastos pessoais',R(pes)],['Média por dia com gasto',R(dg?pes/dg:0)]);
@@ -112,7 +134,8 @@ function render(){
  if(tab==='nubank'){
   const ok=D.n.filter(x=>x.s==='OK'),cf=D.n.filter(x=>x.s!=='OK'&&x.s!=='Ignorado'),a=agr(ok);
   hero(['Compras',String(ok.length)],['Gastos no Nubank',R(sum(ok,x=>x.v))],['A conferir',String(cf.length)]);
-  h=D.n.length?card('Ranking de categorias',rank(a))+card('Por categoria',rosca(a))+card('Gastos por dia',cols(ok),{w:1})
+  const dq={Uber:0,'Gestão de tráfego':0,Pessoal:0};ok.forEach(x=>dq[x.c==='Gasolina'?'Uber':x.c==='Tráfego'?'Gestão de tráfego':'Pessoal']+=x.v);
+  h=D.n.length?card('De quem é cada gasto',rosca(Object.entries(dq).filter(x=>x[1]>0)),{w:1})+card('Ranking de categorias',rank(a))+card('Por categoria',rosca(a))+card('Gastos por dia',cols(ok),{w:1})
    +card('Compras',[...D.n].reverse().map(x=>`<div class="day"><button class="row" data-a="nu" data-l="${x.l}"><span>${esc(x.loja)}<span class="mut" style="display:block">${p2(x.d)}/${p2(D.M.mes)} ${esc(x.h)} · ${esc(x.c)}${x.s==='OK'?'':' · '+esc(x.s)}</span></span><b>${R(x.v)}</b></button></div>`).join(''),{w:1,r:'<span class="mut">toque para corrigir</span>'})
    :card('Esperando a primeira compra',VAZIO+'<p>Quando o iPhone receber um aviso de compra do Nubank, ela aparece aqui sozinha.</p><button class="lk" data-a="nub">Conectar o Nubank</button>',{w:1});
  }
@@ -125,8 +148,8 @@ function conta(bs){cancelAnimationFrame(cq);if(calmo.matches)return;const a=bs.m
 const lista=a=>a.length?a.map(([n,v,t,d])=>`<div class="day"><button class="row" data-dia="${d}"><span>${esc(n)}<span class="mut">${esc(t)}</span></span><b class="${v<0?'neg':''}">${R(v)}</b></button></div>`).join(''):'<p class="mut">Nada lançado neste mês ainda.</p>';
 function lp(){const b=sa(busca),a=D.p.flatMap(x=>x.it.map(i=>({...i,q:x.n,d:x.d}))).filter(x=>sa(x.n+' '+x.c).includes(b)).reverse();$('#lp').innerHTML=a.length?a.map(x=>`<div class="day row"><span>${esc(x.n)}<span class="mut">${esc(x.q)} · ${esc(x.c)}</span></span><b>${R(x.v)}</b></div>`).join(''):`<p class="mut" style="margin-top:12px">${busca?'Nenhum gasto com esse nome.':'Nada lançado neste mês ainda.'}</p>`}
 function limites(a){const m=Object.fromEntries(a),l=Object.entries(D.lim).filter(x=>x[1]>0);return l.length?l.map(([c,v])=>{const g=m[c]||0,e=g>v;return `<div class="lm"><div class="row"><span>${esc(c)}</span><b class="${e?'neg':''}">${e?'Passou '+R(g-v):'Restam '+R(v-g)}</b></div><div class="pb"><i style="width:${Math.min(100,g/v*100)}%;background:${e?'var(--bad)':cor(c)}"></i></div><span class="mut">${R(g)} de ${R(v)}</span></div>`}).join(''):'<p class="mut">Defina quanto quer gastar por categoria. O app mostra quanto resta e avisa quando passar.</p>'}
-function linha(){const s=$('#ln');if(!s||!D)return;const W=s.clientWidth,H=170,ate=hoje()||Math.max(1,...[...D.u.filter(x=>x.b||x.g),...D.p.filter(x=>x.v),...D.g.filter(x=>x.v)].map(x=>x.d));let k=0;
- const v=Array.from({length:ate},(_,i)=>{const f=a=>a.find(x=>x.d===i+1)||{};const u=f(D.u);return k+=(u.b||0)-(u.g||0)-(u.a||0)-(f(D.p).v||0)+(f(D.g).v||0)});
+function linha(){const s=$('#ln');if(!s||!D)return;const W=s.clientWidth,H=170,ate=hoje()||Math.max(1,...[...D.u.filter(x=>x.b||x.g),...D.p.filter(x=>x.v),...D.g.filter(x=>x.v),...D.t.filter(x=>x.r||x.g)].map(x=>x.d));let k=0;
+ const v=Array.from({length:ate},(_,i)=>{const f=a=>a.find(x=>x.d===i+1)||{};const u=f(D.u);return k+=(u.b||0)-(u.g||0)-(u.a||0)-(f(D.p).v||0)+(f(D.g).v||0)+(f(D.t).r||0)-(f(D.t).g||0)});
  const lo=Math.min(0,...v),hi=Math.max(1,...v),X=i=>8+(W-16)*(ate>1?i/(nd()-1):0),Y=x=>14+(H-40)*(1-(x-lo)/(hi-lo)),pt=v.map((x,i)=>`${X(i)},${Y(x)}`);
  s.setAttribute('viewBox',`0 0 ${W} ${H}`);
  s.innerHTML=`<polygon points="${X(0)},${Y(0)} ${pt.join(' ')} ${X(ate-1)},${Y(0)}" fill="var(--c3)" fill-opacity=".16" id="pg"/><line x1="8" x2="${W-8}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><polyline points="${pt.join(' ')}" fill="none" stroke="var(--c3)" stroke-width="2.5" stroke-linejoin="round" id="pl" pathLength="1" stroke-dasharray="1"/><line id="cx" y1="10" y2="${H-26}" stroke="var(--mut)" stroke-dasharray="3 3"/><circle id="cp" r="5" fill="var(--c3)" stroke="var(--card)" stroke-width="2"/><text x="8" y="${H-4}">1</text><text x="${W-8}" y="${H-4}" text-anchor="end">${nd()}</text>`;
@@ -138,15 +161,15 @@ let fim=null;dl.close=()=>{if(!dl.open||fim)return;const f=()=>{fim=null;HTMLDia
 const btns=(t,x='')=>`<p class="msg" id="mg" role="status"></p><div class="act"><button type="button" class="btn" data-a="x">Cancelar</button><button class="btn p" id="sv">${t}</button></div>${x}`;
 const valor=raw=>Math.round(num(/,/.test(raw)||!/\.\d{1,2}$/.test(raw)?raw:raw.replace(/\.(\d{1,2})$/,',$1'))*100)/100,br=n=>String(n).replace('.',',');
 const salvar=async f=>{const b=$('#sv');b.disabled=true;$('#mg').textContent='Salvando…';try{await f()}catch(e){b.disabled=false;$('#mg').textContent=falha(e)}};
-const TP={fat:['Faturamento do Uber'],cor:['Quantidade de corridas'],gas:['Gasolina'],rua:['Comida na rua'],pes:['Gasto pessoal'],gan:['Ganho fora do Uber']};
-function lancar(x){if(!D)return;const n=nd(),h=x?x.d:hoje()||1,tp=x?x.tipo:tab==='pessoal'?'pes':'fat';
- abre(`<h2>${x?'Corrigir lançamento':'Lançar valor'}</h2><form id="fl"><label>O que é<select id="tp">${Object.entries(TP).map(([k,y])=>`<option value="${k}" ${k===tp?'selected':''}>${y[0]}</option>`).join('')}</select></label><label><span id="lv">Valor</span><input id="vl" inputmode="decimal" autocomplete="off" value="${x?br(x.valor):''}"></label><label id="lde">Com o que foi<input id="de" maxlength="80" autocomplete="off" value="${esc(x?.descricao)}"></label><label>Dia de ${D.M.n}<select id="di">${Array.from({length:n},(_,i)=>`<option ${i+1===h?'selected':''}>${i+1}</option>`).join('')}</select></label>${btns('Salvar',x?'<button type="button" class="lk per" id="ap">Apagar lançamento</button>':'')}</form>`);
- const s=()=>{const k=$('#tp').value;$('#lde').hidden=k==='fat'||k==='cor';$('#lv').textContent=k==='cor'?'Quantas corridas':'Valor';$('#vl').placeholder=k==='cor'?'0':'0,00'};s();$('#tp').onchange=s;
+const TP={fat:['Faturamento do Uber'],cor:['Quantidade de corridas'],gas:['Gasolina'],rua:['Comida na rua'],tra:['Recebimento da gestão de tráfego'],tga:['Gasto da gestão de tráfego'],pes:['Gasto pessoal'],gan:['Outro ganho']};
+function lancar(x,k0){if(!D)return;const n=nd(),h=x?x.d:hoje()||1,tp=x?x.tipo:k0||{pessoal:'pes',trafego:'tra'}[tab]||'fat';
+ abre(`<h2>${x?'Corrigir lançamento':'Lançar valor'}</h2><form id="fl"><label>O que é<select id="tp">${Object.entries(TP).filter(([k])=>comTraf||k===tp||(k!=='tra'&&k!=='tga')).map(([k,y])=>`<option value="${k}" ${k===tp?'selected':''}>${y[0]}</option>`).join('')}</select></label><label><span id="lv">Valor</span><input id="vl" inputmode="decimal" autocomplete="off" value="${x?br(x.valor):''}"></label><label id="lde"><span id="ld"></span><input id="de" maxlength="80" autocomplete="off" value="${esc(x?.descricao)}"></label><label>Dia de ${D.M.n}<select id="di">${Array.from({length:n},(_,i)=>`<option ${i+1===h?'selected':''}>${i+1}</option>`).join('')}</select></label>${btns('Salvar',x?'<button type="button" class="lk per" id="ap">Apagar lançamento</button>':'')}</form>`);
+ const s=()=>{const k=$('#tp').value;$('#lde').hidden=k==='fat'||k==='cor';$('#ld').textContent=k==='tra'?'Nome do cliente':k==='gan'?'De onde veio':'Com o que foi';$('#lv').textContent=k==='cor'?'Quantas corridas':'Valor';$('#vl').placeholder=k==='cor'?'0':'0,00'};s();$('#tp').onchange=s;
  $('#fl').onsubmit=e=>{e.preventDefault();const k=$('#tp').value,v=valor($('#vl').value.trim()),de=k==='fat'||k==='cor'?'':$('#de').value.trim(),mg=t=>$('#mg').textContent=t;
-  if(!(v>0))return mg('Digite um valor maior que zero.');if(v>9999999)return mg('Esse valor é alto demais. Confira.');if(k==='cor'&&!Number.isInteger(v))return mg('Digite só o número de corridas, sem vírgula.');if((k==='pes'||k==='gan')&&!de)return mg('Escreva com o que foi.');
+  if(!(v>0))return mg('Digite um valor maior que zero.');if(v>9999999)return mg('Esse valor é alto demais. Confira.');if(k==='cor'&&!Number.isInteger(v))return mg('Digite só o número de corridas, sem vírgula.');if(!de&&['pes','gan','tra','tga'].includes(k))return mg(k==='tra'?'Escreva o nome do cliente.':k==='gan'?'Escreva de onde veio.':'Escreva com o que foi.');
   const o={dia:iso(D.M,+$('#di').value),tipo:k,valor:v,descricao:de},t=TP[k][0]+', '+(k==='cor'?v:R(v));
-  salvar(async()=>{if(x){ok(await sb.from('lancamentos').update(o).eq('id',x.id));dl.close();await carregar();avis('Corrigido: '+t+'.')}else{const r=ok(await sb.from('lancamentos').insert(o).select().single());dl.close();await carregar();avis('Lançado: '+t+'.',async()=>{ok(await sb.from('lancamentos').delete().eq('id',r.id));return 'Lançamento desfeito.'})}})};
- if(x)$('#ap').onclick=()=>salvar(async()=>{ok(await sb.from('lancamentos').delete().eq('id',x.id));dl.close();await carregar();avis('Lançamento apagado.',async()=>{ok(await sb.from('lancamentos').insert({dia:x.dia,tipo:x.tipo,valor:x.valor,descricao:x.descricao}));return 'Lançamento de volta.'})})}
+  salvar(async()=>{if(x){ok(await sb.from('lancamentos').update(pBanco(o)).eq('id',x.id));dl.close();await carregar();avis('Corrigido: '+t+'.')}else{const r=ok(await sb.from('lancamentos').insert(pBanco(o)).select().single());dl.close();await carregar();avis('Lançado: '+t+'.',async()=>{ok(await sb.from('lancamentos').delete().eq('id',r.id));return 'Lançamento desfeito.'})}})};
+ if(x)$('#ap').onclick=()=>salvar(async()=>{ok(await sb.from('lancamentos').delete().eq('id',x.id));dl.close();await carregar();avis('Lançamento apagado.',async()=>{ok(await sb.from('lancamentos').insert(pBanco({dia:x.dia,tipo:x.tipo,valor:x.valor,descricao:x.descricao})));return 'Lançamento de volta.'})})}
 function avis(t,f){sai();const a=$('#aviso');a.hidden=false;a.textContent=t+' ';if(f){const b=document.createElement('button');b.className='lk';b.textContent='Desfazer';b.onclick=async()=>{b.disabled=true;try{const m=await f();await carregar();avis(m)}catch(e){avis(falha(e))}};a.append(b)}scrollTo({top:0,behavior:'smooth'})}
 // tela que entra deslizando da direita e volta arrastando
 const det=$('#det'),som=$('#som'),pag=$('main'),poeX=(p,ms)=>{const e=ms?`transform ${ms}ms cubic-bezier(.2,.8,.2,1)`:'none';det.style.transition=pag.style.transition=e;som.style.transition=ms?`opacity ${ms}ms`:'none';det.style.transform=`translateX(${p*100}%)`;pag.style.transform=p<1?`translateX(${(p-1)*22}%)`:'';som.style.opacity=(1-p)*.55};
@@ -160,7 +183,7 @@ const linhas=(a,dd)=>a.length?a.map(x=>`<div class="day"><button class="row" ${x
 const tres=a=>`<div class="card v" style="--o:0"><div class="st">${a.map(x=>`<div><b>${x[1]}</b><span class="mut">${x[0]}</span></div>`).join('')}</div></div>`;
 const cx=(t,h,o)=>`<section class="card v" style="--o:${o}"><div class="hd"><h2>${t}</h2></div>${h}</section>`;
 function telaCat(c){const NU=D.n.filter(x=>x.s==='OK'),L=(t,n)=>D.L.filter(x=>x.tipo===t).map(x=>({n:x.descricao||n,v:x.valor,d:x.d,id:x.id})),N=k=>NU.filter(x=>x.c===k).map(x=>({n:x.loja,v:x.v,d:x.d,nu:x.l}));
- const a=(tab==='nubank'?N(c):c==='Gasolina'?[...L('gas','Gasolina'),...(D.aj.somar_nubank?N(c):[])]:c==='Comida na rua'?L('rua',c):D.p.flatMap(x=>x.it.filter(i=>i.c===c).map(i=>({...i,d:x.d})))).sort((x,y)=>y.d-x.d),t=sum(a,x=>x.v);
+ const a=(tab==='nubank'?N(c):c==='Gasolina'?[...L('gas','Gasolina'),...(D.aj.somar_nubank?N(c):[])]:c==='Comida na rua'?L('rua',c):c==='Gestão de tráfego'?D.t.flatMap(x=>x.s):D.p.flatMap(x=>x.it.filter(i=>i.c===c).map(i=>({...i,d:x.d})))).sort((x,y)=>y.d-x.d),t=sum(a,x=>x.v);
  tela(c,tres([['Total no mês',R(t)],['Lançamentos',a.length],['Média de cada',R(a.length?t/a.length:0)]])+cx('Por dia',cols(a,{c:cor(c)}),1)+cx('Lançamentos',linhas(a,1),2))}
 function telaDia(d){const u=D.u[d-1],a=[...D.L.filter(x=>x.d===d).map(x=>({n:x.descricao||TP[x.tipo][0],k:TP[x.tipo][0],v:x.valor,id:x.id,q:x.tipo==='cor'})),...D.n.filter(x=>x.d===d&&x.s==='OK').map(x=>({n:x.loja,k:'Nubank · '+x.c,v:x.v,nu:x.l}))],p=D.p[d-1].v;
  tela(u.n,tres([['Faturou',R(u.b)],['Gastou no Uber',R(u.g+u.a)],['Sobrou',R(u.b-u.g-u.a)]])+(u.b?cx('Meta do dia',`<div class="rg">${anel(u.b,D.meta)}<div><b>${u.b>=D.meta?'Meta batida!':'Faltaram '+R(D.meta-u.b)}</b><span class="mut">${u.c?`${u.c} corridas, ${R(u.b/u.c)} cada`:'Meta de '+R(D.meta)}</span></div></div>`,1):'')+cx('Tudo desse dia',linhas(a)+(p?`<p class="mut">Gastos pessoais do dia: ${R(p)}.</p>`:''),2))}
@@ -169,13 +192,16 @@ const sb2=$('#sobe');let yA=0;addEventListener('scroll',()=>{const y=scrollY;if(
 function edNu(l){const x=D.n.find(x=>x.l===l);if(!x)return;
  abre(`<h2>${esc(x.loja)}</h2><p class="mut">${R(x.v)} em ${p2(x.d)}/${p2(D.M.mes)}</p><label>Categoria<select id="ca">${NCAT.map(c=>`<option ${c===x.c?'selected':''}>${c}</option>`).join('')}</select></label><label class="ck"><input type="checkbox" id="ct" ${x.s==='OK'?'checked':''}>Contar este gasto</label><label class="ck"><input type="checkbox" id="rg">Usar sempre esta categoria nesta loja</label>${btns('Salvar')}`);
  $('#sv').onclick=()=>salvar(async()=>{const c=$('#ca').value;if($('#rg').checked&&c!=='Conferir')ok(await sb.from('regras').upsert({palavra:sa(x.loja),categoria:c}));ok(await sb.from('compras').update({categoria:c,situacao:$('#ct').checked?'OK':'Ignorado'}).eq('id',l));dl.close();await carregar();avis('Compra atualizada.')})}
+async function praTrafego(b){const x=D.L.find(x=>x.id===b.dataset.i);if(!x)return;b.disabled=true;const v=o=>sb.from('lancamentos').update(o).eq('id',x.id);
+ try{ok(await v(pBanco({tipo:'tra',descricao:x.descricao||'Recebimento'})));await carregar();avis('Agora conta na gestão de tráfego.',async()=>{ok(await v({tipo:'gan',descricao:x.descricao}));return 'Voltou para outros ganhos.'})}catch(e){b.disabled=false;avis(falha(e))}}
 const poe=async o=>ok(await sb.from('ajustes').update(o).eq('user_id',D.aj.user_id));
 function edLim(){if(!D)return;const cs=['Gasolina','Comida na rua',...PCAT];
  abre(`<h2>Meta e limites</h2><p class="mut">Deixe em branco o que não quiser limitar.</p><label>Meta de faturamento por dia<input id="me" inputmode="decimal" value="${br(D.meta)}"></label>${cs.map(c=>`<label>${c}<input data-c="${c}" inputmode="decimal" placeholder="Sem limite" value="${D.lim[c]?br(D.lim[c]):''}"></label>`).join('')}${btns('Salvar')}`);
  $('#sv').onclick=()=>salvar(async()=>{const l={};dl.querySelectorAll('[data-c]').forEach(i=>{const v=valor(i.value.trim());if(v>0)l[i.dataset.c]=v});await poe({meta:valor($('#me').value.trim()),limites:l});dl.close();await carregar();avis('Meta e limites salvos.')})}
-function ajustes(){if(!D)return;abre(`<h2>Ajustes</h2><button class="row" data-a="lim"><span>Meta e limites</span></button><button class="row" data-a="nub"><span>Conectar o Nubank</span></button><label class="ck"><input type="checkbox" id="sn" ${D.aj.somar_nubank?'checked':''}>Somar as compras do Nubank no mês</label><div class="sx"><label>Nova senha<input id="ns" type="password" autocomplete="new-password" minlength="8"></label><button class="lk" id="ts">Trocar senha</button></div><p class="msg" id="mg" role="status"></p><div class="sx"><button class="lk" id="sr">Sair da conta</button><br><button class="lk per" id="ac">Apagar minha conta e meus dados</button></div><div class="act"><button class="btn" data-a="x">Fechar</button></div>`);
+function ajustes(){if(!D)return;abre(`<h2>Ajustes</h2><button class="row" data-a="lim"><span>Meta e limites</span></button><button class="row" data-a="nub"><span>Conectar o Nubank</span></button><label class="ck"><input type="checkbox" id="sn" ${D.aj.somar_nubank?'checked':''}>Somar as compras do Nubank no mês</label><label class="ck"><input type="checkbox" id="mtf" ${comTraf?'checked':''}>Mostrar a aba Tráfego</label><div class="sx"><label>Nova senha<input id="ns" type="password" autocomplete="new-password" minlength="8"></label><button class="lk" id="ts">Trocar senha</button></div><p class="msg" id="mg" role="status"></p><div class="sx"><button class="lk" id="sr">Sair da conta</button><br><button class="lk per" id="ac">Apagar minha conta e meus dados</button></div><div class="act"><button class="btn" data-a="x">Fechar</button></div>`);
  const mg=t=>$('#mg').textContent=t;
  $('#sn').onchange=async e=>{const v=e.target.checked;try{await poe({somar_nubank:v});await carregar();mg('Salvo.')}catch(x){e.target.checked=!v;mg(falha(x))}};
+ $('#mtf').onchange=e=>{comTraf=e.target.checked;try{localStorage.setItem('trafego',comTraf?'1':'0')}catch(x){}render()};
  $('#ts').onclick=async()=>{const s=$('#ns').value;if(s.length<8)return mg('A senha precisa ter pelo menos 8 caracteres.');const r=await sb.auth.updateUser({password:s});mg(r.error?'Não troquei a senha. Saia, entre de novo e tente outra vez.':'Senha trocada.')};
  $('#sr').onclick=async()=>{dl.close();await sb.auth.signOut({scope:'local'});if(demo)sairDemo()};
  $('#ac').onclick=()=>{abre(`<h2>Apagar a conta?</h2><p style="margin-top:10px">Todos os seus lançamentos, compras e ajustes serão apagados. Não dá para desfazer.</p><label>Escreva APAGAR para confirmar<input id="cf" autocomplete="off"></label>${btns('Apagar tudo')}`);$('#sv').onclick=()=>$('#cf').value.trim().toUpperCase()!=='APAGAR'?$('#mg').textContent='Escreva APAGAR para confirmar.':salvar(async()=>{ok(await sb.rpc('apagar_conta'));dl.close();await sb.auth.signOut({scope:'local'});if(demo)sairDemo()})}}
@@ -197,8 +223,8 @@ function sairDemo(){demo=false;$('#dm').hidden=true;real()}
 document.addEventListener('click',e=>{const f=e.target.closest('[data-cn]');if(f){const n=f.closest('.dn'),j=f.matches('circle')?f:[...n.querySelectorAll('circle')].find(c=>c.dataset.cn===f.dataset.cn);n.querySelectorAll('circle').forEach(c=>c.classList.toggle('on',c===j));n.querySelector('.cv').textContent=f.dataset.cv;n.querySelector('.cn').textContent=f.dataset.cn}
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.dia)telaDia(+b.dataset.dia);if(b.dataset.cat)telaCat(b.dataset.cat);
- if(b.dataset.t){const O=['completo','uber','pessoal','nubank'];$('#hero').style.setProperty('--dx',(O.indexOf(b.dataset.t)<O.indexOf(tab)?-60:60)+'px');tab=b.dataset.t;try{localStorage.setItem('aba',tab)}catch(x){}render();scrollTo(0,0)}
- if(b.dataset.tx)ponto(b);const a=b.dataset.a;if(a==='x')dl.close();if(a==='lim')edLim();if(a==='nu')edNu(b.dataset.l);if(a==='nub')nubank();if(a==='ed')lancar(D.L.find(x=>x.id===b.dataset.i));
+ if(b.dataset.t){const O=ABAS;$('#hero').style.setProperty('--dx',(O.indexOf(b.dataset.t)<O.indexOf(tab)?-60:60)+'px');tab=b.dataset.t;try{localStorage.setItem('aba',tab)}catch(x){}render();scrollTo(0,0)}
+ if(b.dataset.tx)ponto(b);const a=b.dataset.a;if(a==='x')dl.close();if(a==='lim')edLim();if(a==='nu')edNu(b.dataset.l);if(a==='nub')nubank();if(a==='nt')lancar(null,b.dataset.k);if(a==='mt')praTrafego(b);if(a==='ed')lancar(D.L.find(x=>x.id===b.dataset.i));
  if(b.dataset.cp)navigator.clipboard.writeText(b.dataset.cp).then(()=>b.textContent='Copiado',()=>b.textContent='Segure para copiar')});
 const ponto=b=>{b.parentNode.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');b.closest('section').querySelector('.rd').innerHTML=b.dataset.tx};
 document.addEventListener('pointerover',e=>{const b=e.target.closest('[data-tx]');if(b)ponto(b)});
