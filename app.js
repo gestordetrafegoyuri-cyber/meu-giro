@@ -42,10 +42,10 @@ function erro(){if(!D){$('#g').innerHTML='';hero(['Entrou','–'],['Saldo do mê
 
 const esqueleto=()=>{$('#g').classList.remove('a');$('#g').innerHTML=[92,92,230,230,190].map((x,i)=>`<div class="sk ${i===2?'wide':''}" style="height:${x}px"></div>`).join('');hero(['Entrou','···'],['Saldo do mês','···'],['Saiu','···'])};
 const t0=performance.now();let foi=false;
-function abriu(){if(foi)return;foi=true;setTimeout(()=>{const a=$('#ab');a.classList.add('f');setTimeout(()=>a.remove(),500);if(D){visto='';render()}},calmo.matches?0:Math.max(0,1350-(performance.now()-t0)))}
+function abriu(){if(foi)return;foi=true;setTimeout(()=>{const a=$('#ab');a.classList.add('f');setTimeout(()=>a.remove(),650);if(D){visto='';render()}},calmo.matches?0:Math.max(0,1850-(performance.now()-t0)))}
 setTimeout(abriu,4500);
 // Quando sai versão nova, o app troca sozinho, sem esperar o cache do iPhone.
-const VERSAO='4';let vendo=false;
+const VERSAO='5';let vendo=false;
 async function novidade(){if(vendo||document.hidden)return;vendo=true;try{const r=await fetch('versao.txt?x='+Date.now(),{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&/^\d+$/.test(v)&&+v>+VERSAO&&new URLSearchParams(location.search).get('v')!==v&&!dl.open)location.replace('./?v='+v)}catch(e){}vendo=false}
 setTimeout(novidade,300);document.addEventListener('visibilitychange',novidade);
 const VAZIO='<div class="vz"><svg viewBox="0 0 150 84" aria-hidden="true"><path class="r" d="M4 72H146" stroke="var(--mut)" stroke-width="3" stroke-dasharray="14 10" stroke-linecap="round"/><g class="k"><path d="M34 60V46q0-5 6-6l10-2 9-13q3-4 8-4h22q5 0 8 4l9 13 8 2q6 1 6 7v13z" fill="var(--ac)"/><path d="M58 37l6-9q1-2 4-2h8v11zM81 37V26h7q3 0 5 2l6 9z" fill="var(--bg)"/><circle cx="54" cy="61" r="9" fill="var(--ink)"/><circle cx="54" cy="61" r="4" fill="var(--card)"/><circle cx="101" cy="61" r="9" fill="var(--ink)"/><circle cx="101" cy="61" r="4" fill="var(--card)"/></g></svg></div>';
@@ -122,7 +122,7 @@ function render(){
 }
 let visto='',lw=0,cq=0;const io=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add('v');io.unobserve(x.target)}}),{rootMargin:'0px 0px -30px 0px'});
 function conta(bs){cancelAnimationFrame(cq);if(calmo.matches)return;const a=bs.map(b=>[b,b.textContent]).filter(x=>/^-?R\$ /.test(x[1])).map(([b,f])=>[b,f,num(f)]),t0=performance.now();
- const p=t=>{const k=Math.min(1,(t-t0)/800),e=1-(1-k)**3;a.forEach(([b,f,n])=>b.textContent=k<1?R(n*Math.max(0,e)):f);if(k<1)cq=requestAnimationFrame(p)};cq=requestAnimationFrame(p)}
+ const p=t=>{const k=Math.min(1,(t-t0)/1150),e=1-(1-k)**3;a.forEach(([b,f,n])=>b.textContent=k<1?R(n*Math.max(0,e)):f);if(k<1)cq=requestAnimationFrame(p)};cq=requestAnimationFrame(p)}
 const lista=a=>a.length?a.map(([n,v,t,d])=>`<div class="day"><button class="row" data-dia="${d}"><span>${esc(n)}<span class="mut">${esc(t)}</span></span><b class="${v<0?'neg':''}">${R(v)}</b></button></div>`).join(''):'<p class="mut">Nada lançado neste mês ainda.</p>';
 function lp(){const b=sa(busca),a=D.p.flatMap(x=>x.it.map(i=>({...i,q:x.n,d:x.d}))).filter(x=>sa(x.n+' '+x.c).includes(b)).reverse();$('#lp').innerHTML=a.length?a.map(x=>`<div class="day row"><span>${esc(x.n)}<span class="mut">${esc(x.q)} · ${esc(x.c)}</span></span><b>${R(x.v)}</b></div>`).join(''):`<p class="mut" style="margin-top:12px">${busca?'Nenhum gasto com esse nome.':'Nada lançado neste mês ainda.'}</p>`}
 function limites(a){const m=Object.fromEntries(a),l=Object.entries(D.lim).filter(x=>x[1]>0);return l.length?l.map(([c,v])=>{const g=m[c]||0,e=g>v;return `<div class="lm"><div class="row"><span>${esc(c)}</span><b class="${e?'neg':''}">${e?'Passou '+R(g-v):'Restam '+R(v-g)}</b></div><div class="pb"><i style="width:${Math.min(100,g/v*100)}%;background:${e?'var(--bad)':cor(c)}"></i></div><span class="mut">${R(g)} de ${R(v)}</span></div>`}).join(''):'<p class="mut">Defina quanto quer gastar por categoria. O app mostra quanto resta e avisa quando passar.</p>'}
@@ -135,7 +135,7 @@ function linha(){const s=$('#ln');if(!s||!D)return;const W=s.clientWidth,H=170,a
  s.onpointermove=s.onpointerdown=e=>go(Math.max(0,Math.min(ate-1,Math.round((e.clientX-s.getBoundingClientRect().left-8)/(W-16)*(nd()-1)))))}
 
 const dl=$('#dl'),abre=h=>{dl.innerHTML=h;if(fim){fim.cancel();fim=null}if(!dl.open)dl.showModal();dl.scrollTop=0},falha=e=>e?.msg||(navigator.onLine===false?'Sem internet. Nada foi salvo.':'Não consegui confirmar se salvou. Atualize e confira antes de repetir.');
-let fim=null;dl.close=()=>{if(!dl.open||fim)return;const f=()=>{fim=null;HTMLDialogElement.prototype.close.call(dl)};if(calmo.matches)return f();fim=dl.animate({transform:['none','translateY(100%)']},{duration:230,easing:'ease-in',fill:'forwards'});fim.onfinish=()=>{const a=fim;f();a.cancel()}};
+let fim=null;dl.close=()=>{if(!dl.open||fim)return;const f=()=>{fim=null;HTMLDialogElement.prototype.close.call(dl)};if(calmo.matches)return f();fim=dl.animate({transform:['none','translateY(100%)']},{duration:320,easing:'ease-in',fill:'forwards'});fim.onfinish=()=>{const a=fim;f();a.cancel()}};
 const btns=(t,x='')=>`<p class="msg" id="mg" role="status"></p><div class="act"><button type="button" class="btn" data-a="x">Cancelar</button><button class="btn p" id="sv">${t}</button></div>${x}`;
 const valor=raw=>Math.round(num(/,/.test(raw)||!/\.\d{1,2}$/.test(raw)?raw:raw.replace(/\.(\d{1,2})$/,',$1'))*100)/100,br=n=>String(n).replace('.',',');
 const salvar=async f=>{const b=$('#sv');b.disabled=true;$('#mg').textContent='Salvando…';try{await f()}catch(e){b.disabled=false;$('#mg').textContent=falha(e)}};
@@ -152,11 +152,11 @@ function avis(t,f){sai();const a=$('#aviso');a.hidden=false;a.textContent=t+' ';
 // tela que entra deslizando da direita e volta arrastando
 const det=$('#det'),som=$('#som'),pag=$('main'),poeX=(p,ms)=>{const e=ms?`transform ${ms}ms cubic-bezier(.2,.8,.2,1)`:'none';det.style.transition=pag.style.transition=e;som.style.transition=ms?`opacity ${ms}ms`:'none';det.style.transform=`translateX(${p*100}%)`;pag.style.transform=p<1?`translateX(${(p-1)*22}%)`:'';som.style.opacity=(1-p)*.55};
 let aberta=false,volta;
-function tela(t,h){$('#dt').textContent=t;$('#dc').innerHTML=h;det.scrollTop=0;if(aberta)return;clearTimeout(volta);aberta=true;det.hidden=som.hidden=false;document.body.classList.add('trv');poeX(1,0);void det.offsetWidth;poeX(0,calmo.matches?0:380);$('#dc').classList.add('a');$('#vt').focus({preventScroll:true})}
-function sai(){if(!aberta)return;aberta=false;document.body.classList.remove('trv');const ms=calmo.matches?0:300;poeX(1,ms);volta=setTimeout(()=>{det.hidden=som.hidden=true;$('#dc').classList.remove('a')},ms)}
+function tela(t,h){$('#dt').textContent=t;$('#dc').innerHTML=h;det.scrollTop=0;if(aberta)return;clearTimeout(volta);aberta=true;det.hidden=som.hidden=false;document.body.classList.add('trv');poeX(1,0);void det.offsetWidth;poeX(0,calmo.matches?0:530);$('#dc').classList.add('a');$('#vt').focus({preventScroll:true})}
+function sai(){if(!aberta)return;aberta=false;document.body.classList.remove('trv');const ms=calmo.matches?0:420;poeX(1,ms);volta=setTimeout(()=>{det.hidden=som.hidden=true;$('#dc').classList.remove('a')},ms)}
 {let x0,y0,dx=0,modo=0,tp;det.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;tp=e.timeStamp;modo=e.touches.length===1&&aberta?1:0},{passive:true});
  det.addEventListener('touchmove',e=>{if(!modo)return;const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;if(modo===1){if(Math.abs(y)>10&&Math.abs(y)>Math.abs(x))return modo=0;if(x>10)modo=2;else return}dx=Math.max(0,x);poeX(dx/innerWidth,0)},{passive:true});
- const fimT=e=>{if(modo===2){dx/innerWidth>.35||dx/(e.timeStamp-tp)>.5?sai():poeX(0,220)}modo=0};det.addEventListener('touchend',fimT);det.addEventListener('touchcancel',fimT)}
+ const fimT=e=>{if(modo===2){dx/innerWidth>.35||dx/(e.timeStamp-tp)>.5?sai():poeX(0,300)}modo=0};det.addEventListener('touchend',fimT);det.addEventListener('touchcancel',fimT)}
 const linhas=(a,dd)=>a.length?a.map(x=>`<div class="day"><button class="row" ${x.nu?`data-a="nu" data-l="${esc(x.nu)}"`:`data-a="ed" data-i="${esc(x.id)}"`}><span>${esc(x.n)}<span class="mut">${dd?dm(x.d)+(x.nu?' · Nubank':''):esc(x.k)}</span></span><b>${x.q?x.v:R(x.v)}</b></button></div>`).join(''):VAZIO+'<p class="mut" style="text-align:center">Nada por aqui ainda.</p>';
 const tres=a=>`<div class="card v" style="--o:0"><div class="st">${a.map(x=>`<div><b>${x[1]}</b><span class="mut">${x[0]}</span></div>`).join('')}</div></div>`;
 const cx=(t,h,o)=>`<section class="card v" style="--o:${o}"><div class="hd"><h2>${t}</h2></div>${h}</section>`;
@@ -166,7 +166,7 @@ function telaCat(c){const NU=D.n.filter(x=>x.s==='OK'),L=(t,n)=>D.L.filter(x=>x.
 function telaDia(d){const u=D.u[d-1],a=[...D.L.filter(x=>x.d===d).map(x=>({n:x.descricao||TP[x.tipo][0],k:TP[x.tipo][0],v:x.valor,id:x.id,q:x.tipo==='cor'})),...D.n.filter(x=>x.d===d&&x.s==='OK').map(x=>({n:x.loja,k:'Nubank · '+x.c,v:x.v,nu:x.l}))],p=D.p[d-1].v;
  tela(u.n,tres([['Faturou',R(u.b)],['Gastou no Uber',R(u.g+u.a)],['Sobrou',R(u.b-u.g-u.a)]])+(u.b?cx('Meta do dia',`<div class="rg">${anel(u.b,D.meta)}<div><b>${u.b>=D.meta?'Meta batida!':'Faltaram '+R(D.meta-u.b)}</b><span class="mut">${u.c?`${u.c} corridas, ${R(u.b/u.c)} cada`:'Meta de '+R(D.meta)}</span></div></div>`,1):'')+cx('Tudo desse dia',linhas(a)+(p?`<p class="mut">Gastos pessoais do dia: ${R(p)}.</p>`:''),2))}
 $('#vt').onclick=sai;som.onclick=sai;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dl.open)sai()});
-const sb2=$('#sobe');addEventListener('scroll',()=>{const v=scrollY>600;if(sb2.hidden===v){sb2.hidden=!v;if(v&&!calmo.matches)sb2.animate({transform:['scale(0)','none']},180)}},{passive:true});sb2.onclick=()=>scrollTo({top:0,behavior:calmo.matches?'auto':'smooth'});
+const sb2=$('#sobe');addEventListener('scroll',()=>{const v=scrollY>600;if(sb2.hidden===v){sb2.hidden=!v;if(v&&!calmo.matches)sb2.animate({transform:['scale(0)','none']},250)}},{passive:true});sb2.onclick=()=>scrollTo({top:0,behavior:calmo.matches?'auto':'smooth'});
 function edNu(l){const x=D.n.find(x=>x.l===l);if(!x)return;
  abre(`<h2>${esc(x.loja)}</h2><p class="mut">${R(x.v)} em ${p2(x.d)}/${p2(D.M.mes)}</p><label>Categoria<select id="ca">${NCAT.map(c=>`<option ${c===x.c?'selected':''}>${c}</option>`).join('')}</select></label><label class="ck"><input type="checkbox" id="ct" ${x.s==='OK'?'checked':''}>Contar este gasto</label><label class="ck"><input type="checkbox" id="rg">Usar sempre esta categoria nesta loja</label>${btns('Salvar')}`);
  $('#sv').onclick=()=>salvar(async()=>{const c=$('#ca').value;if($('#rg').checked&&c!=='Conferir')ok(await sb.from('regras').upsert({palavra:sa(x.loja),categoria:c}));ok(await sb.from('compras').update({categoria:c,situacao:$('#ct').checked?'OK':'Ignorado'}).eq('id',l));dl.close();await carregar();avis('Compra atualizada.')})}
